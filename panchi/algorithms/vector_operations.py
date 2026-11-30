@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from fractions import Fraction
+
 from panchi.primitives.vector import Vector
 from panchi.utils.latex import aligned_to_latex, vector_to_latex
 from panchi.utils.types import Scalar
@@ -276,3 +278,154 @@ def gram_schmidt(vectors: list[Vector], normalize: bool = True) -> list[Vector]:
         return [step.orthonormal for step in _gram_schmidt_steps(vectors)]
     else:
         return [step.orthogonal for step in _gram_schmidt_steps(vectors)]
+
+
+def _check_tolerance(tolerance: int | float | Fraction) -> None:
+    """Raise if ``tolerance`` is not a non-negative real number."""
+    if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float, Fraction)):
+        raise TypeError(
+            f"tolerance must be an int, float or Fraction. "
+            f"Got {type(tolerance).__name__}."
+        )
+    if tolerance < 0:
+        raise ValueError(f"tolerance must be zero or positive. Got {tolerance}.")
+
+
+def _check_vector_set(vectors: list[Vector]) -> None:
+    """Raise unless ``vectors`` is a non-empty list of same-sized Vectors."""
+    if not isinstance(vectors, list):
+        raise TypeError(
+            f"vectors must be a list of Vector objects. Got {type(vectors).__name__}."
+        )
+    if len(vectors) == 0:
+        raise ValueError(
+            "vectors must contain at least one Vector; an empty list has no "
+            "pairs or lengths to check."
+        )
+    for index, vector in enumerate(vectors):
+        if not isinstance(vector, Vector):
+            raise TypeError(
+                f"Every item in vectors must be a Vector. "
+                f"Item {index} is {type(vector).__name__}."
+            )
+    dims = vectors[0].dims
+    for index, vector in enumerate(vectors):
+        if vector.dims != dims:
+            raise ValueError(
+                f"All vectors must have the same dimension. Item 0 has {dims} "
+                f"components but item {index} has {vector.dims}."
+            )
+
+
+def is_orthogonal_set(
+    vectors: list[Vector], tolerance: int | float | Fraction = 0
+) -> bool:
+    """
+    Return True if every pair of distinct vectors in the list is orthogonal.
+
+    Two vectors are orthogonal when their dot product is zero. A list is an
+    orthogonal set when this holds for every pair of different vectors in it.
+    A single vector is trivially an orthogonal set, and the zero vector is
+    orthogonal to everything, so it does not make a set non-orthogonal.
+
+    Parameters
+    ----------
+    vectors : list[Vector]
+        The vectors to test. They must all have the same dimension.
+    tolerance : int, float or Fraction, optional
+        How far from zero a dot product may be and still count as zero. The
+        default of 0 compares exactly, which suits integer and Fraction
+        entries. Use a small value such as ``1e-9`` for float results, for
+        example the output of ``gram_schmidt``.
+
+    Returns
+    -------
+    bool
+        True if ``abs(dot(u, v)) <= tolerance`` for every pair of distinct
+        vectors ``u`` and ``v`` in the list.
+
+    Raises
+    ------
+    TypeError
+        If ``vectors`` is not a list of Vector objects, or ``tolerance`` is
+        not a number.
+    ValueError
+        If ``vectors`` is empty, the vectors have different dimensions, or
+        ``tolerance`` is negative.
+
+    See Also
+    --------
+    is_orthonormal_set : Also requires every vector to have length 1.
+    gram_schmidt : Builds an orthogonal or orthonormal set from any basis.
+
+    Examples
+    --------
+    >>> is_orthogonal_set([Vector([1, 0, 0]), Vector([0, 2, 0])])
+    True
+    >>> is_orthogonal_set([Vector([1, 1]), Vector([1, 0])])
+    False
+    """
+    _check_vector_set(vectors)
+    _check_tolerance(tolerance)
+    for i in range(len(vectors)):
+        for j in range(i + 1, len(vectors)):
+            if abs(dot(vectors[i], vectors[j])) > tolerance:
+                return False
+    return True
+
+
+def is_orthonormal_set(
+    vectors: list[Vector], tolerance: int | float | Fraction = 0
+) -> bool:
+    """
+    Return True if the vectors are pairwise orthogonal and each has length 1.
+
+    An orthonormal set is an orthogonal set of unit vectors. Length is checked
+    through the squared magnitude, ``dot(v, v) == 1``, which avoids a square
+    root and keeps the comparison exact for integer and Fraction entries.
+
+    Parameters
+    ----------
+    vectors : list[Vector]
+        The vectors to test. They must all have the same dimension.
+    tolerance : int, float or Fraction, optional
+        How far a dot product may be from 0, and a squared length from 1, and
+        still count as equal. The default of 0 compares exactly. Use a small
+        value such as ``1e-9`` for float results, for example the output of
+        ``gram_schmidt``.
+
+    Returns
+    -------
+    bool
+        True if the list is an orthogonal set and
+        ``abs(v.magnitude_squared - 1) <= tolerance`` for every vector ``v``.
+
+    Raises
+    ------
+    TypeError
+        If ``vectors`` is not a list of Vector objects, or ``tolerance`` is
+        not a number.
+    ValueError
+        If ``vectors`` is empty, the vectors have different dimensions, or
+        ``tolerance`` is negative.
+
+    See Also
+    --------
+    is_orthogonal_set : Checks only that the vectors are pairwise orthogonal.
+    is_orthogonal_matrix : The same test for the columns of a square matrix.
+
+    Examples
+    --------
+    >>> is_orthonormal_set([Vector([1, 0]), Vector([0, 1])])
+    True
+    >>> is_orthonormal_set([Vector([2, 0]), Vector([0, 1])])
+    False
+    >>> is_orthonormal_set(gram_schmidt([Vector([1, 1]), Vector([1, 0])]), 1e-9)
+    True
+    """
+    if not is_orthogonal_set(vectors, tolerance):
+        return False
+    for vector in vectors:
+        if abs(vector.magnitude_squared - 1) > tolerance:
+            return False
+    return True

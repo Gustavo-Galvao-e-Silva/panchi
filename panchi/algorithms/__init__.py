@@ -21,6 +21,7 @@ from panchi.algorithms.matrix_operations import (
     determinant_lu,
     inverse,
     is_invertible,
+    is_orthogonal_matrix,
     is_symmetric,
     nullity,
     rank,
@@ -47,6 +48,8 @@ from panchi.algorithms.vector_operations import (
     cross,
     dot,
     gram_schmidt,
+    is_orthogonal_set,
+    is_orthonormal_set,
     vector_projection,
 )
 from panchi.algorithms.vector_space_operations import (
@@ -100,6 +103,9 @@ __all__ = [
     "nullity",
     "is_invertible",
     "is_symmetric",
+    "is_orthogonal_matrix",
+    "is_orthogonal_set",
+    "is_orthonormal_set",
     "dot",
     "cross",
     "vector_projection",
