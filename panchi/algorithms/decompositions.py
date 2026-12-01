@@ -9,6 +9,7 @@ from panchi.algorithms.row_operations import RowAdd, RowOperation, RowSwap
 from panchi.algorithms.vector_operations import _gram_schmidt_steps
 from panchi.primitives.factories import identity, vector_column_matrix
 from panchi.primitives.matrix import Matrix
+from panchi.utils.deprecation import warn_deprecated
 
 
 def _calculate_l(n: int, steps: list[RowOperation]) -> Matrix:
@@ -129,7 +130,7 @@ def lu(matrix: Matrix) -> LUDecomposition:
     return LUDecomposition(matrix, l, u, p, steps)
 
 
-def qr_decomposition(matrix: Matrix) -> QRDecomposition:
+def qr(matrix: Matrix) -> QRDecomposition:
     """
     Compute the (thin) QR decomposition of a matrix.
 
@@ -163,7 +164,7 @@ def qr_decomposition(matrix: Matrix) -> QRDecomposition:
     Examples
     --------
     >>> A = Matrix([[1, 0], [0, 1]])
-    >>> decomp = qr_decomposition(A)
+    >>> decomp = qr(A)
     >>> decomp.q @ decomp.r == A
     True
     """
@@ -172,6 +173,15 @@ def qr_decomposition(matrix: Matrix) -> QRDecomposition:
     q = vector_column_matrix(orthonormal_vectors)
     r = q.T @ matrix
     return QRDecomposition(matrix, q, r, steps)
+
+
+def qr_decomposition(matrix: Matrix) -> QRDecomposition:
+    """
+    This method is deprecated. Use qr() instead.
+    """
+
+    warn_deprecated("qr_decomposition", "qr()")
+    return qr(matrix)
 
 
 _RECORD_LEVELS = ("none", "sweeps", "rotations")
@@ -281,7 +291,7 @@ def svd(
 
     See Also
     --------
-    qr_decomposition : Factor a matrix into orthonormal Q and triangular R.
+    qr : Factor a matrix into orthonormal Q and triangular R.
     eigen_qr : Numerical eigenvalues via the QR algorithm.
 
     Examples

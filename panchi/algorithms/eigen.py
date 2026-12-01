@@ -3,7 +3,7 @@ from __future__ import annotations
 from fractions import Fraction
 from math import lcm
 
-from panchi.algorithms.decompositions import qr_decomposition
+from panchi.algorithms.decompositions import qr
 from panchi.algorithms.matrix_operations import (
     _require_square_matrix,
     determinant,
@@ -293,7 +293,7 @@ def eigen_qr(
             iterations -= 1
             break
         try:
-            decomposition = qr_decomposition(current)
+            decomposition = qr(current)
         except (DependentVectorsError, ZeroDivisionError):
             # Gram-Schmidt fails on a singular iterate (DependentVectorsError)
             # or when a tiny exact norm underflows to 0.0 in the float sqrt
