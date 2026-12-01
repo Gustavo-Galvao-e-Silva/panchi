@@ -168,7 +168,7 @@ def qr(matrix: Matrix) -> QRDecomposition:
     Examples
     --------
     >>> A = Matrix([[1, 0], [0, 1]])
-    >>> decomp = qr_decomposition(A)
+    >>> decomp = qr(A)
     >>> decomp.q @ decomp.r == A
     True
     """
