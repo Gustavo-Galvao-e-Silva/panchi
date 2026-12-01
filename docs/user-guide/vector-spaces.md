@@ -5,7 +5,7 @@ A vector space (or subspace) is the set of all linear combinations of a collecti
 In panchi, `VectorSpace` is a **slim container**: it holds the spanning set and validates it, nothing more. The derived structure — basis, rank, membership, complements — is computed on demand by free functions in `panchi.algorithms`:
 
 ```python
-from panchi import Matrix, Vector, VectorSpace
+from panchi import Matrix, Vector, VectorSpace, exact_vector
 from panchi.algorithms import (
     basis,
     rank,
@@ -13,6 +13,7 @@ from panchi.algorithms import (
     contains,
     same_subspace,
     orthogonal_complement,
+    project,
     span,
     standard_basis,
     column_space,
@@ -264,6 +265,21 @@ vs = VectorSpace([Vector([1, 0]), Vector([0, 1])])
 comp = orthogonal_complement(vs)
 rank(comp)  # 0
 ```
+
+## Projecting onto a subspace
+
+`project(y, space)` splits a vector into its part inside a subspace and its part orthogonal to it, following the Orthogonal Decomposition Theorem: `y = ŷ + z`, with `ŷ` in W and `z` in W⊥. The projection `ŷ` is the closest point to `y` in W.
+
+```python
+W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+p = project(exact_vector([1, 2, 3]), W)   # Lay 6.3, Example 2
+
+p.projection   # [-2/5, 2, 1/5]   — ŷ
+p.orthogonal   # [7/5, 0, 14/5]   — z, orthogonal to W
+p.distance     # ‖z‖
+```
+
+`p.components` holds one term `(y·uᵢ / uᵢ·uᵢ) uᵢ` per vector in `p.orthogonal_basis`, and their sum is `p.projection`. Printing the result walks through the orthogonal basis and every term.
 
 ## String representation
 
