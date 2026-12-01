@@ -25,7 +25,7 @@ class TestQRDecompositionProperties:
         assert decomp.q.shape == (3, 3)
         assert decomp.r.shape == (3, 3)
 
-    def test_deprecated_qr_decomposition_warns_and_matches_qr(self):
+    def test_deprecated_qr_decomposition(self):
         matrix = Matrix([[1, 1], [0, 1]])
         expected = qr(matrix)
 
