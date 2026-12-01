@@ -9,6 +9,7 @@ from panchi.algorithms.row_operations import RowAdd, RowOperation, RowSwap
 from panchi.algorithms.vector_operations import _gram_schmidt_steps
 from panchi.primitives.factories import identity, vector_column_matrix
 from panchi.primitives.matrix import Matrix
+from panchi.utils.deprecation import warn_deprecated
 
 
 def _calculate_l(n: int, steps: list[RowOperation]) -> Matrix:
@@ -130,6 +131,10 @@ def lu(matrix: Matrix) -> LUDecomposition:
 
 
 def qr_decomposition(matrix: Matrix) -> QRDecomposition:
+    warn_deprecated("qr_decomposition", "qr()")
+    return qr(matrix)
+
+def qr(matrix: Matrix) -> QRDecomposition:
     """
     Compute the (thin) QR decomposition of a matrix.
 
@@ -281,7 +286,7 @@ def svd(
 
     See Also
     --------
-    qr_decomposition : Factor a matrix into orthonormal Q and triangular R.
+    qr : Factor a matrix into orthonormal Q and triangular R.
     eigen_qr : Numerical eigenvalues via the QR algorithm.
 
     Examples

@@ -1,7 +1,7 @@
 from fractions import Fraction
 
 from panchi import Matrix, Vector, VectorSpace, exact_vector
-from panchi.algorithms import eigen_qr, inverse, lu, qr_decomposition, solve, svd
+from panchi.algorithms import eigen_qr, inverse, lu, qr, solve, svd
 from panchi.algorithms.reductions import rref
 from panchi.algorithms.row_operations import RowAdd, RowScale, RowSwap
 from panchi.symbolic import sqrt
@@ -98,7 +98,7 @@ class TestResultReprLatex:
         assert " = " in out and "bmatrix" in out
 
     def test_qr_factorization(self):
-        out = qr_decomposition(Matrix([[1, 0], [0, 1]]))._repr_latex_()
+        out = qr(Matrix([[1, 0], [0, 1]]))._repr_latex_()
         assert " = " in out
 
     def test_inverse(self):

@@ -192,7 +192,7 @@ def _gram_schmidt_steps(vectors: list[Vector]) -> list[GramSchmidtStep]:
     Run Gram-Schmidt, recording the derivation of each orthonormal vector.
 
     Shared internal implementation behind gram_schmidt (which keeps only the
-    final orthonormal vectors) and qr_decomposition (which keeps the full
+    final orthonormal vectors) and qr (which keeps the full
     step-by-step walkthrough).
     """
     if not vectors:

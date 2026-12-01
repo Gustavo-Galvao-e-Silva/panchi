@@ -350,7 +350,7 @@ class QRDecomposition:
     Examples
     --------
     >>> A = Matrix([[1, 0], [0, 1]])
-    >>> decomp = qr_decomposition(A)
+    >>> decomp = qr(A)
     >>> decomp.q @ decomp.r == A
     True
     """
@@ -409,7 +409,7 @@ class QRDecomposition:
 
         Examples
         --------
-        >>> qr_decomposition(Matrix([[1, 0], [0, 1]]))
+        >>> qr(Matrix([[1, 0], [0, 1]]))
         QRDecomposition(shape=2×2, steps=2)
         """
         return (

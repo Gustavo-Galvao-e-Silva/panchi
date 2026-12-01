@@ -4,7 +4,7 @@ from fractions import Fraction
 
 import pytest
 
-from panchi import Matrix, diagonal, identity, qr_decomposition, svd, zero_matrix
+from panchi import Matrix, diagonal, identity, qr, svd, zero_matrix
 from panchi.algorithms import JacobiRotation, JacobiSweep, SVDResult
 
 
@@ -177,7 +177,7 @@ class TestSVDKnownValues:
         assert r.error(r.rank) == pytest.approx(0, abs=1e-10)
 
     def test_repeated_singular_values(self):
-        q = qr_decomposition(random_matrix_seeded(3, 3, 11)).q
+        q = qr(random_matrix_seeded(3, 3, 11)).q
         r = svd(q @ diagonal([2, 2, 1]))
         assert r.sigma == pytest.approx([2, 2, 1], abs=1e-12)
         assert_orthonormal_columns(r.u)
