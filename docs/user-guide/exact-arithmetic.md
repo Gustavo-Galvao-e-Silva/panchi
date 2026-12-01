@@ -144,7 +144,7 @@ pan.exact_vector([3, 4]).magnitude_squared  # Fraction(25, 1)
 pan.exact_vector([3, 4]).normalize()  # [3/5, 4/5], every component a Fraction
 ```
 
-When the length is irrational (e.g. `[1, 1]`, whose length is $\sqrt{2}$), `magnitude` falls back to `float` — unavoidable, since the value has no exact rational form. Orthonormalization pipelines (`gram_schmidt`, `qr_decomposition`) inherit this behavior: exact in, exact out whenever every length involved is rational.
+When the length is irrational (e.g. `[1, 1]`, whose length is $\sqrt{2}$), `magnitude` falls back to `float` — unavoidable, since the value has no exact rational form. Orthonormalization pipelines (`gram_schmidt`, `qr`) inherit this behavior: exact in, exact out whenever every length involved is rational.
 
 ## Square roots and complex numbers
 
