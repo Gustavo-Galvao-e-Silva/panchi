@@ -12,6 +12,7 @@ find solutions to linear systems by reducing augmented matrices.
 
 from panchi.algorithms.decompositions import lu, qr_decomposition, svd
 from panchi.algorithms.eigen import characteristic_polynomial, eigen, eigen_qr
+from panchi.algorithms.markov import is_stochastic, markov_chain, steady_state
 from panchi.algorithms.matrix_operations import (
     adjugate,
     cofactor_expansion,
@@ -40,6 +41,7 @@ from panchi.algorithms.results import (
     QRDecomposition,
     QREigenResult,
     Solution,
+    SteadyStateResult,
     SVDResult,
 )
 from panchi.algorithms.row_operations import RowAdd, RowScale, RowSwap
@@ -100,6 +102,10 @@ __all__ = [
     "nullity",
     "is_invertible",
     "is_symmetric",
+    "is_stochastic",
+    "steady_state",
+    "markov_chain",
+    "SteadyStateResult",
     "dot",
     "cross",
     "vector_projection",

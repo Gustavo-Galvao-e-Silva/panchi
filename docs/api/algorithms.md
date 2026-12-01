@@ -9,6 +9,7 @@ from panchi.algorithms import SVDResult, JacobiSweep, JacobiRotation
 from panchi.algorithms import inverse, solve, determinant
 from panchi.algorithms import cofactor_expansion, determinant_by_reduction, adjugate, cramer
 from panchi.algorithms import eigen, characteristic_polynomial, eigen_qr
+from panchi.algorithms import is_stochastic, steady_state, markov_chain, SteadyStateResult
 from panchi.algorithms import rank, nullity, is_invertible, is_symmetric
 from panchi.algorithms import span, standard_basis, column_space, row_space, null_space
 from panchi.algorithms import dot, cross, orthogonal_complement
@@ -67,6 +68,16 @@ from panchi.algorithms import gram_schmidt, vector_projection
 ::: panchi.algorithms.adjugate
 
 ::: panchi.algorithms.cramer
+
+## Markov chains
+
+::: panchi.algorithms.is_stochastic
+
+::: panchi.algorithms.steady_state
+
+::: panchi.algorithms.markov_chain
+
+::: panchi.algorithms.SteadyStateResult
 
 ## Matrix properties
 

@@ -1020,6 +1020,99 @@ class Solution:
         return "$\\text{No solution (inconsistent system).}$"
 
 
+class SteadyStateResult:
+    """
+    The steady state of a stochastic matrix, with the steps that found it.
+
+    The steady state ``q`` satisfies ``P q = q``, so it is found as a vector
+    in the null space of ``P - I`` and then scaled so its entries sum to 1.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The stochastic matrix ``P``.
+    difference : Matrix
+        ``P - I``.
+    reduction : Reduction
+        The RREF of ``P - I``.
+    null_vector : Vector
+        The null-space vector of ``P - I`` read from the RREF, before scaling.
+    vector : Vector
+        The steady state: ``null_vector`` divided by the sum of its entries.
+
+    Examples
+    --------
+    >>> result = steady_state(exact_matrix([["6/10", "3/10"], ["4/10", "7/10"]]))
+    >>> print(result.vector)
+    [3/7, 4/7]
+    """
+
+    def __init__(
+        self,
+        matrix: Matrix,
+        difference: Matrix,
+        reduction: Reduction,
+        null_vector: Vector,
+        vector: Vector,
+    ) -> None:
+        self.matrix = matrix
+        self.difference = difference
+        self.reduction = reduction
+        self.null_vector = null_vector
+        self.vector = vector
+
+    def __str__(self) -> str:
+        """
+        Return the working: ``P - I``, its null-space vector and the scaling.
+
+        Returns
+        -------
+        str
+            Human-readable steady-state derivation.
+
+        Examples
+        --------
+        >>> print(steady_state(exact_matrix([["6/10", "3/10"], ["4/10", "7/10"]])))
+        Steady state of 2×2 stochastic matrix
+        <BLANKLINE>
+        P - I =
+        [[-2/5, 3/10],
+         [2/5, -3/10]]
+        <BLANKLINE>
+        Null space of P - I: [3/4, 1]
+        Its entries sum to 7/4, so divide by 7/4:
+        q = [3/7, 4/7]
+        """
+        total = sum(self.null_vector[i] for i in range(self.null_vector.dims))
+        return (
+            f"Steady state of {self.matrix.rows}×{self.matrix.cols} stochastic matrix\n"
+            f"\nP - I =\n{self.difference}\n"
+            f"\nNull space of P - I: {self.null_vector}\n"
+            f"Its entries sum to {total}, so divide by {total}:\n"
+            f"q = {self.vector}"
+        )
+
+    def __repr__(self) -> str:
+        """
+        Return a concise data inspection string for this result.
+
+        Returns
+        -------
+        str
+            Compact representation showing the number of states and q.
+
+        Examples
+        --------
+        >>> steady_state(exact_matrix([["6/10", "3/10"], ["4/10", "7/10"]]))
+        SteadyStateResult(states=2, vector=[3/7, 4/7])
+        """
+        return f"SteadyStateResult(states={self.matrix.rows}, vector={self.vector})"
+
+    def _repr_latex_(self) -> str:
+        """Render the steady-state vector in LaTeX."""
+        return f"$q = {vector_to_latex(self.vector)}$"
+
+
 class QREigenResult:
     """
     The result of an eigenvalue computation via the QR algorithm.
