@@ -10,7 +10,7 @@ Decompositions factor matrices into structured components, and solvers
 find solutions to linear systems by reducing augmented matrices.
 """
 
-from panchi.algorithms.decompositions import lu, qr_decomposition, svd, qr
+from panchi.algorithms.decompositions import lu, qr, qr_decomposition, svd
 from panchi.algorithms.eigen import characteristic_polynomial, eigen, eigen_qr
 from panchi.algorithms.matrix_operations import (
     adjugate,

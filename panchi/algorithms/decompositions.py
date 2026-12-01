@@ -130,10 +130,6 @@ def lu(matrix: Matrix) -> LUDecomposition:
     return LUDecomposition(matrix, l, u, p, steps)
 
 
-def qr_decomposition(matrix: Matrix) -> QRDecomposition:
-    warn_deprecated("qr_decomposition", "qr()")
-    return qr(matrix)
-
 def qr(matrix: Matrix) -> QRDecomposition:
     """
     Compute the (thin) QR decomposition of a matrix.
@@ -177,6 +173,15 @@ def qr(matrix: Matrix) -> QRDecomposition:
     q = vector_column_matrix(orthonormal_vectors)
     r = q.T @ matrix
     return QRDecomposition(matrix, q, r, steps)
+
+
+def qr_decomposition(matrix: Matrix) -> QRDecomposition:
+    """
+    This method is deprecated. Use qr() instead.
+    """
+
+    warn_deprecated("qr_decomposition", "qr()")
+    return qr(matrix)
 
 
 _RECORD_LEVELS = ("none", "sweeps", "rotations")
