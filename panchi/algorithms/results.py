@@ -1020,6 +1020,200 @@ class Solution:
         return "$\\text{No solution (inconsistent system).}$"
 
 
+class LeastSquaresResult:
+    """
+    The least-squares solution of a system Ax ≈ b.
+
+    When b is not in the column space of A, Ax = b has no exact solution.
+    The least-squares solution x̂ minimizes the distance ‖b - Ax‖, and it
+    solves the normal equations AᵀA x = Aᵀb, which always have a solution in
+    exact arithmetic. The residual b - Ax̂ is orthogonal to every column of A.
+
+    When the columns of A are linearly independent, x̂ is unique. When they
+    are dependent, the normal equations have infinitely many solutions; all
+    of them produce the same projection Ax̂, so the projection, residual and
+    error are computed from the particular solution.
+
+    Parameters
+    ----------
+    original : Matrix
+        The coefficient matrix A.
+    target : Vector
+        The right-hand side vector b.
+    normal_solution : Solution
+        The solution of AᵀA x = Aᵀb, whose status is 'unique' or 'infinite'.
+        Its matrix AᵀA, right-hand side Aᵀb and solution vector (x̂ when
+        unique, None otherwise) are also available as ``normal_matrix``,
+        ``normal_target`` and ``solution``.
+    projection : Vector
+        A x̂, the point of the column space of A closest to b. Every
+        least-squares solution gives the same projection.
+    residual : Vector
+        b - A x̂, orthogonal to every column of A.
+
+    Examples
+    --------
+    >>> from panchi.algorithms import least_squares
+    >>> from panchi.primitives import exact_matrix, exact_vector
+    >>> A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+    >>> b = exact_vector([2, 0, 11])
+    >>> result = least_squares(A, b)
+    >>> print(result.solution)
+    [1, 2]
+    >>> print(result.residual)
+    [-2, -4, 8]
+    """
+
+    def __init__(
+        self,
+        original: Matrix,
+        target: Vector,
+        normal_solution: Solution,
+        projection: Vector,
+        residual: Vector,
+    ) -> None:
+        self.original = original
+        self.target = target
+        self.normal_matrix = normal_solution.original
+        self.normal_target = normal_solution.target
+        self.normal_solution = normal_solution
+        self.solution = normal_solution.solution
+        self.projection = projection
+        self.residual = residual
+
+    @property
+    def error(self) -> Scalar:
+        """
+        The least-squares error, the distance from b to the column space of A.
+
+        Equal to ``residual.magnitude``: exact (an int or Fraction) when the
+        residual has exact entries and a rational length, and a float
+        otherwise.
+
+        Returns
+        -------
+        int | float | Fraction
+            ‖b - A x̂‖.
+
+        Examples
+        --------
+        >>> from panchi.algorithms import least_squares
+        >>> from panchi.primitives import exact_matrix, exact_vector
+        >>> A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+        >>> b = exact_vector([2, 0, 11])
+        >>> least_squares(A, b).error
+        9.16515138991168
+        """
+        return self.residual.magnitude
+
+    def __str__(self) -> str:
+        """
+        Return a step-by-step summary of the least-squares solution.
+
+        Shows the normal-equations matrix AᵀA and target Aᵀb, the solution x̂
+        (or the general solution when there are infinitely many), the
+        projection Ax̂, the residual b - Ax̂, and the error ‖b - Ax̂‖.
+
+        Returns
+        -------
+        str
+            Human-readable least-squares summary.
+
+        Examples
+        --------
+        >>> from panchi.algorithms import least_squares
+        >>> from panchi.primitives import exact_matrix, exact_vector
+        >>> A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+        >>> b = exact_vector([2, 0, 11])
+        >>> print(least_squares(A, b))
+        Least-squares solution to 3×2 system — unique
+        <BLANKLINE>
+        Normal equations AᵀA x = Aᵀb
+        <BLANKLINE>
+        AᵀA:
+        [[17, 1],
+         [1, 5]]
+        <BLANKLINE>
+        Aᵀb = [19, 11]
+        <BLANKLINE>
+        x̂ = [1, 2]
+        <BLANKLINE>
+        Ax̂ = [4, 4, 3]
+        b - Ax̂ = [-2, -4, 8]
+        ‖b - Ax̂‖ = 9.16515138991168
+        """
+        header = (
+            f"Least-squares solution to "
+            f"{self.original.rows}×{self.original.cols} system"
+            f" — {self.normal_solution.status}\n"
+        )
+
+        body = (
+            f"\nNormal equations AᵀA x = Aᵀb\n"
+            f"\nAᵀA:\n{self.normal_matrix}\n"
+            f"\nAᵀb = {self.normal_target}\n"
+        )
+
+        if self.solution is not None:
+            solution = f"\nx̂ = {self.solution}"
+        else:
+            solution = (
+                "\nInfinitely many solutions (the columns of A are dependent):"
+                f"\n{self.normal_solution._general_solution(latex=False)}"
+            )
+
+        footer = (
+            f"\n\nAx̂ = {self.projection}\n"
+            f"b - Ax̂ = {self.residual}\n"
+            f"‖b - Ax̂‖ = {self.error}"
+        )
+
+        return header + body + solution + footer
+
+    def __repr__(self) -> str:
+        """
+        Return a concise data inspection string for this LeastSquaresResult.
+
+        Returns
+        -------
+        str
+            Compact representation showing shape, status and solution.
+
+        Examples
+        --------
+        >>> from panchi.algorithms import least_squares
+        >>> from panchi.primitives import exact_matrix, exact_vector
+        >>> A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+        >>> b = exact_vector([2, 0, 11])
+        >>> least_squares(A, b)
+        LeastSquaresResult(shape=3×2, status=unique, solution=[1, 2])
+        """
+        return (
+            f"LeastSquaresResult("
+            f"shape={self.original.rows}×{self.original.cols}, "
+            f"status={self.normal_solution.status}, "
+            f"solution={self.solution})"
+        )
+
+    def _repr_latex_(self) -> str:
+        """Render the normal equations and the least-squares data in LaTeX."""
+        if self.solution is not None:
+            solution = f"\\hat{{x}} &= {vector_to_latex(self.solution)}"
+        else:
+            general = self.normal_solution._general_solution(latex=True)
+            solution = f"&\\text{{infinitely many solutions:}}\\quad {general}"
+        return aligned_to_latex(
+            [
+                f"A^{{T}}A &= {matrix_to_latex(self.normal_matrix)}, "
+                f"\\quad A^{{T}}b = {vector_to_latex(self.normal_target)}",
+                solution,
+                f"A\\hat{{x}} &= {vector_to_latex(self.projection)}",
+                f"b - A\\hat{{x}} &= {vector_to_latex(self.residual)}",
+                f"\\lVert b - A\\hat{{x}} \\rVert &= {scalar_to_latex(self.error)}",
+            ]
+        )
+
+
 class QREigenResult:
     """
     The result of an eigenvalue computation via the QR algorithm.
