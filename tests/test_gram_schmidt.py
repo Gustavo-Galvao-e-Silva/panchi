@@ -1,6 +1,7 @@
 import pytest
 
 from panchi import Vector, dot, gram_schmidt, vector_projection
+from panchi.algorithms import DependentVectorsError
 
 
 class TestVectorProjection:
@@ -63,11 +64,13 @@ class TestGramSchmidt:
             gram_schmidt([])
 
     def test_linearly_dependent_raises(self):
-        with pytest.raises(ValueError, match="Vector 1.*linearly independent"):
+        with pytest.raises(
+            DependentVectorsError, match="Vector 1.*linearly independent"
+        ):
             gram_schmidt([Vector([1, 0]), Vector([2, 0])])
 
     def test_zero_first_vector_raises(self):
-        with pytest.raises(ValueError, match="Vector 0"):
+        with pytest.raises(DependentVectorsError, match="Vector 0"):
             gram_schmidt([Vector([0, 0]), Vector([1, 1])])
 
     def test_stays_exact_when_all_lengths_rational(self):

@@ -1,7 +1,7 @@
 import pytest
 
 from panchi import Matrix, qr, qr_decomposition
-from panchi.algorithms import QRDecomposition
+from panchi.algorithms import DependentVectorsError, QRDecomposition
 
 
 class TestQRDecompositionProperties:
@@ -67,7 +67,7 @@ class TestQRDecompositionCorrectness:
         assert decomp.q @ decomp.r == Matrix([[1, 0], [0, 1]])
 
     def test_linearly_dependent_columns_raise(self):
-        with pytest.raises(ValueError, match="linearly independent"):
+        with pytest.raises(DependentVectorsError, match="linearly independent"):
             qr(Matrix([[1, 2], [2, 4]]))
 
 

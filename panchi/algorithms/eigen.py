@@ -4,13 +4,13 @@ from fractions import Fraction
 from math import lcm
 
 from panchi.algorithms.decompositions import qr
+from panchi.algorithms.errors import DependentVectorsError
 from panchi.algorithms.matrix_operations import (
     _require_square_matrix,
     determinant,
     solve,
 )
 from panchi.algorithms.results import EigenResult, QREigenResult
-from panchi.algorithms.vector_operations import DependentVectorsError
 from panchi.algorithms.vector_space_operations import null_space
 from panchi.primitives.factories import exact_matrix, identity, zero_vector
 from panchi.primitives.matrix import Matrix
