@@ -283,6 +283,29 @@ class RowOperation(ABC):
             )
 
     @staticmethod
+    def _validate_non_negative_index(index: int, name: str) -> None:
+        """
+        Validate that a row index is non-negative.
+
+        Parameters
+        ----------
+        index : int
+            The row index to validate.
+        name : str
+            The argument name to mention in the error message.
+
+        Raises
+        ------
+        ValueError
+            If index is negative.
+        """
+        if index < 0:
+            raise ValueError(
+                f"Row index must be non-negative. Got {index} for {name}. "
+                f"Row indices start at 0."
+            )
+
+    @staticmethod
     def _validate_in_range(index: int, n: int, label: str = "Row") -> None:
         """
         Validate that a row index is in range for a matrix or vector of size n.
@@ -345,6 +368,13 @@ class RowSwap(RowOperation):
     row_b : int
         Index of the second row to swap (0-based).
 
+    Raises
+    ------
+    TypeError
+        If row_a or row_b is not an integer.
+    ValueError
+        If row_a or row_b is negative.
+
     Examples
     --------
     >>> m = Matrix([[1, 2], [3, 4], [5, 6]])
@@ -371,6 +401,8 @@ class RowSwap(RowOperation):
         self.b = row_b
         self._validate_index_type(self.a, "row_a")
         self._validate_index_type(self.b, "row_b")
+        self._validate_non_negative_index(self.a, "row_a")
+        self._validate_non_negative_index(self.b, "row_b")
 
     def _validate_indices(self, n: int) -> None:
         self._validate_in_range(self.a, n)
@@ -475,6 +507,13 @@ class RowScale(RowOperation):
     scalar : int | float | Fraction | QuadraticNumber
         The non-zero value to multiply the row by.
 
+    Raises
+    ------
+    TypeError
+        If row is not an integer or scalar is not a number.
+    ValueError
+        If row is negative or scalar is zero.
+
     Examples
     --------
     >>> m = Matrix([[1, 2], [3, 4]])
@@ -498,6 +537,7 @@ class RowScale(RowOperation):
         self.row = row
         self.scalar = scalar
         self._validate_index_type(self.row)
+        self._validate_non_negative_index(self.row, "row")
         self._validate_scalar_type(self.scalar)
         if self.scalar == 0:
             raise ValueError(
@@ -610,6 +650,13 @@ class RowAdd(RowOperation):
     scalar : int | float | Fraction | QuadraticNumber
         The value to multiply the source row by before adding.
 
+    Raises
+    ------
+    TypeError
+        If target or source is not an integer, or scalar is not a number.
+    ValueError
+        If target or source is negative, or target equals source.
+
     Examples
     --------
     >>> m = Matrix([[1, 2], [3, 4]])
@@ -635,17 +682,18 @@ class RowAdd(RowOperation):
         self.scalar = scalar
         self._validate_index_type(self.target, "target")
         self._validate_index_type(self.source, "source")
+        self._validate_non_negative_index(self.target, "target")
+        self._validate_non_negative_index(self.source, "source")
         self._validate_scalar_type(self.scalar)
-
-    def _validate_indices(self, n: int) -> None:
-        self._validate_in_range(self.target, n, "Target row")
-        self._validate_in_range(self.source, n, "Source row")
-
         if self.target == self.source:
             raise ValueError(
                 f"Target and source rows must be different. Both are row {self.target}. "
                 f"To scale a row, use RowScale instead."
             )
+
+    def _validate_indices(self, n: int) -> None:
+        self._validate_in_range(self.target, n, "Target row")
+        self._validate_in_range(self.source, n, "Source row")
 
     def elementary_matrix(self, n: int) -> Matrix:
         """
@@ -672,7 +720,7 @@ class RowAdd(RowOperation):
         TypeError
             If n is not an integer.
         ValueError
-            If n < 2, indices are out of range, or target equals source.
+            If n < 2 or a row index is out of range.
 
         Examples
         --------
