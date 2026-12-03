@@ -53,6 +53,7 @@ extra_css:
 nav:
   - Home: index.md
   - Getting Started: quickstart.md
+  - Course Map: course-map.md
   - User Guide:
     - Vectors: user-guide/vectors.md
     - Matrices: user-guide/matrices.md
