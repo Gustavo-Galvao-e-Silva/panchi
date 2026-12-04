@@ -3,6 +3,7 @@ from fractions import Fraction
 import pytest
 
 from panchi.primitives import Vector, exact_vector
+from panchi.symbolic import QuadraticNumber, sqrt
 
 # ==================== VECTOR TESTS ====================
 
@@ -319,6 +320,29 @@ class TestVectorMagnitude:
         v = exact_vector([1, 1])
         assert isinstance(v.magnitude, float)
 
+    def test_magnitude_is_exact_for_quadratic_vector(self):
+        v = Vector([sqrt(2), 1])
+        print(f"\n✓ |[√2, 1]| = {v.magnitude} (expected √3)")
+        assert v.magnitude == sqrt(3)
+        assert isinstance(v.magnitude, QuadraticNumber)
+
+    def test_magnitude_raises_when_squared_length_is_irrational(self):
+        v = Vector([1 + sqrt(2)])
+        print("\n✓ |[1 + √2]| → raises ValueError (irrational squared length)")
+        with pytest.raises(ValueError, match="rational numbers only"):
+            _ = v.magnitude
+
+    def test_magnitude_raises_for_imaginary_entries(self):
+        print("\n✓ |[i]| and |[i, 2]| → raise ValueError (imaginary entries)")
+        for v in (Vector([sqrt(-1)]), Vector([sqrt(-1), 2])):
+            with pytest.raises(ValueError, match="imaginary"):
+                _ = v.magnitude
+
+    def test_magnitude_of_quadratic_and_float_vector_is_float(self):
+        v = Vector([sqrt(2), 0.5])
+        print(f"\n✓ |[√2, 0.5]| = {v.magnitude} (expected 1.5)")
+        assert v.magnitude == 1.5
+
 
 class TestVectorMagnitudeSquared:
     """Test cases for Vector magnitude_squared property."""
@@ -362,6 +386,34 @@ class TestVectorNormalize:
         assert unit.data == [Fraction(3, 5), Fraction(4, 5)]
         assert all(isinstance(x, Fraction) for x in unit.data)
         assert unit.magnitude == 1
+
+    def test_normalize_is_exact_for_quadratic_vector(self):
+        unit = Vector([sqrt(2), 1]).normalize()
+        print(f"\n✓ normalize([√2, 1]) = {unit} (expected [√6/3, √3/3])")
+        assert unit.data == [sqrt(Fraction(2, 3)), sqrt(Fraction(1, 3))]
+        assert all(isinstance(x, QuadraticNumber) for x in unit.data)
+        assert unit.magnitude == 1
+
+    def test_normalize_quadratic_vector_with_rational_length(self):
+        unit = Vector([-sqrt(8), 1]).normalize()
+        print(f"\n✓ normalize([-2√2, 1]) = {unit} (expected [-2√2/3, 1/3])")
+        assert unit.data == [-sqrt(8) / 3, Fraction(1, 3)]
+        assert isinstance(unit[1], Fraction)
+
+    def test_normalize_quadratic_entries_sharing_the_length_radicand(self):
+        unit = Vector([1 + 2 * sqrt(2), 1 - 2 * sqrt(2)]).normalize()
+        print(f"\n✓ normalize([1 + 2√2, 1 - 2√2]) = {unit}")
+        assert unit.data == [
+            Fraction(2, 3) + sqrt(2) / 6,
+            Fraction(-2, 3) + sqrt(2) / 6,
+        ]
+        assert unit.magnitude == 1
+
+    def test_normalize_raises_when_unit_needs_two_roots(self):
+        v = Vector([1 + sqrt(2), 1 - sqrt(2)])
+        print("\n✓ normalize([1 + √2, 1 - √2]) → raises ValueError (needs √3 and √6)")
+        with pytest.raises(ValueError, match="two different square roots"):
+            v.normalize()
 
     def test_normalize_preserves_original(self):
         v = Vector([3, 4])
