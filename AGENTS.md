@@ -27,8 +27,9 @@ Run all of these from the repository root, inside the virtual environment.
 
 ```bash
 pytest tests/ -m "not manim"  # fast loop (skips manim rendering tests)
-pytest tests/                 # full test suite
+pytest tests/ panchi          # full test suite and docstring examples
 pytest tests/ --cov=panchi    # with coverage
+pytest panchi                 # docstring examples
 ruff check panchi tests       # lint (CI blocks on this)
 black panchi tests            # format, line length 88 (CI blocks on this)
 mypy panchi/path/to/file.py   # type check the files you touch
@@ -80,7 +81,7 @@ docs/                 # mkdocs-material sources
 
 ## Before opening a pull request
 
-- `pytest tests/` passes.
+- `pytest tests/ panchi` passes.
 - `ruff check panchi tests` and `black --check panchi tests` are clean.
 - No new mypy errors in the files you touched.
 - `mkdocs build --strict` passes if docs or docstrings changed.
