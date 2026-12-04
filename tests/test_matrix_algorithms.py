@@ -23,6 +23,21 @@ class TestRowSwapInit:
         with pytest.raises(TypeError):
             RowSwap(0, "1")
 
+    def test_negative_row_a_raises_value_error(self):
+        with pytest.raises(ValueError) as excinfo:
+            RowSwap(-1, 0)
+        assert "Got -1 for row_a. Row indices start at 0." in str(excinfo.value)
+
+    def test_negative_row_b_raises_value_error(self):
+        with pytest.raises(ValueError) as excinfo:
+            RowSwap(0, -1)
+        assert "Got -1 for row_b. Row indices start at 0." in str(excinfo.value)
+
+    def test_same_row_is_allowed(self):
+        op = RowSwap(0, 0)
+        assert op.a == 0
+        assert op.b == 0
+
 
 class TestRowSwapElementaryMatrix:
     """Test RowSwap elementary matrix construction."""
@@ -162,6 +177,11 @@ class TestRowScaleInit:
     def test_zero_scalar_raises_value_error(self):
         with pytest.raises(ValueError):
             RowScale(0, 0)
+
+    def test_negative_row_raises_value_error(self):
+        with pytest.raises(ValueError) as excinfo:
+            RowScale(-1, 2)
+        assert "Got -1 for row. Row indices start at 0." in str(excinfo.value)
 
 
 class TestRowScaleElementaryMatrix:
@@ -304,6 +324,24 @@ class TestRowAddInit:
         with pytest.raises(TypeError):
             RowAdd(1, 0, None)
 
+    def test_negative_target_raises_value_error(self):
+        with pytest.raises(ValueError) as excinfo:
+            RowAdd(-1, 0, 1)
+        assert "Got -1 for target. Row indices start at 0." in str(excinfo.value)
+
+    def test_negative_source_raises_value_error(self):
+        with pytest.raises(ValueError) as excinfo:
+            RowAdd(0, -1, 1)
+        assert "Got -1 for source. Row indices start at 0." in str(excinfo.value)
+
+    def test_same_target_and_source_raises_value_error(self):
+        with pytest.raises(ValueError) as excinfo:
+            RowAdd(0, 0, 1)
+        assert (
+            "Target and source rows must be different. Both are row 0. "
+            "To scale a row, use RowScale instead."
+        ) in str(excinfo.value)
+
 
 class TestRowAddElementaryMatrix:
     """Test RowAdd elementary matrix construction."""
@@ -321,10 +359,6 @@ class TestRowAddElementaryMatrix:
     def test_elementary_matrix_one_row_raises_value_error(self):
         with pytest.raises(ValueError):
             RowAdd(1, 0, 2).elementary_matrix(1)
-
-    def test_elementary_matrix_same_target_and_source_raises_value_error(self):
-        with pytest.raises(ValueError):
-            RowAdd(1, 1, 2).elementary_matrix(2)
 
 
 class TestRowAddApplyMatrix:
@@ -355,10 +389,6 @@ class TestRowAddApplyMatrix:
         with pytest.raises(ValueError):
             RowAdd(5, 0, 2).apply(Matrix([[1, 2], [3, 4]]))
 
-    def test_apply_same_target_and_source_raises_value_error(self):
-        with pytest.raises(ValueError):
-            RowAdd(1, 1, 2).apply(Matrix([[1, 2], [3, 4]]))
-
     def test_apply_consistent_with_elementary_matrix(self):
         m = Matrix([[1, 2], [3, 4]])
         op = RowAdd(target=1, source=0, scalar=-3)
@@ -388,10 +418,6 @@ class TestRowAddApplyVector:
     def test_apply_out_of_range_raises_value_error(self):
         with pytest.raises(ValueError):
             RowAdd(5, 0, 2).apply(Vector([1, 2, 3]))
-
-    def test_apply_same_target_and_source_raises_value_error(self):
-        with pytest.raises(ValueError):
-            RowAdd(1, 1, 2).apply(Vector([1, 2, 3]))
 
     def test_apply_returns_vector(self):
         assert isinstance(RowAdd(1, 0, -3).apply(Vector([1, 2])), Vector)
