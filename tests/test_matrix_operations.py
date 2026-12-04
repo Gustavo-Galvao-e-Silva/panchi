@@ -6,10 +6,11 @@ from panchi.algorithms import (
     determinant,
     determinant_lu,
     inverse,
+    least_squares,
     rank,
     solve,
 )
-from panchi.primitives import Matrix, Vector, identity
+from panchi.primitives import Matrix, Vector, exact_matrix, exact_vector, identity
 
 # ==================== INVERSE TESTS ====================
 
@@ -433,3 +434,82 @@ class TestSolveTolerance:
         assert toleranced.status == exact.status == "unique"
         for i in range(b.dims):
             assert toleranced.solution[i] == pytest.approx(exact.solution[i], abs=1e-12)
+
+
+# ==================== LEAST SQUARES ====================
+
+
+class TestLeastSquares:
+    """Test least_squares through the normal equations."""
+
+    def test_lay_example(self):
+        A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+        b = exact_vector([2, 0, 11])
+        result = least_squares(A, b)
+        assert result.normal_matrix == Matrix([[17, 1], [1, 5]])
+        assert result.normal_target == Vector([19, 11])
+        assert result.normal_solution.status == "unique"
+        assert result.solution == Vector([1, 2])
+        assert result.projection == Vector([4, 4, 3])
+        assert result.residual == Vector([-2, -4, 8])
+        assert result.error == pytest.approx(84**0.5, abs=1e-12)
+
+    def test_consistent_system_has_zero_residual(self):
+        A = exact_matrix([[1, 0], [0, 1], [1, 1]])
+        b = A @ exact_vector([1, 2])
+        result = least_squares(A, b)
+        assert result.solution == Vector([1, 2])
+        assert result.residual == Vector([0, 0, 0])
+        assert result.error == 0
+
+    def test_residual_is_orthogonal_to_every_column(self):
+        A = exact_matrix([[1, 2], [3, 1], [0, 5], [2, 2]])
+        b = exact_vector([1, -1, 4, 7])
+        residual = least_squares(A, b).residual
+        assert A.T @ residual == Vector([0, 0])
+
+    def test_dependent_columns_give_infinite_family_with_one_projection(self):
+        A = exact_matrix([[1, 2], [1, 2], [0, 0]])
+        b = exact_vector([1, 3, 1])
+        result = least_squares(A, b)
+        assert result.normal_solution.status == "infinite"
+        assert result.solution is None
+        assert result.projection == Vector([2, 2, 0])
+        assert result.residual == Vector([-1, 1, 1])
+        text = str(result)
+        assert "Infinitely many solutions" in text
+        assert "x = [2, 0] + t·[-2, 1]" in text
+        assert "t\\," in result._repr_latex_()
+
+    def test_float_rounding_that_breaks_the_normal_equations_raises(self):
+        A = Matrix([[1, 0.7], [3, 3 * 0.7], [1, 0.7]])
+        with pytest.raises(ValueError, match="floating-point rounding"):
+            least_squares(A, Vector([1, 2, 3]))
+
+    def test_non_matrix_a_raises_type_error(self):
+        with pytest.raises(TypeError, match="Expected a Matrix"):
+            least_squares([[4, 0], [0, 2], [1, 1]], exact_vector([2, 0, 11]))
+
+    def test_non_vector_b_raises_type_error(self):
+        with pytest.raises(TypeError, match="Expected a Vector"):
+            least_squares(exact_matrix([[4, 0], [0, 2], [1, 1]]), [2, 0, 11])
+
+    def test_mismatched_rows_raises_value_error(self):
+        with pytest.raises(ValueError, match="A has 3 rows but b has 2"):
+            least_squares(exact_matrix([[4, 0], [0, 2], [1, 1]]), Vector([2, 0]))
+
+    def test_display_shows_each_step(self):
+        A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+        b = exact_vector([2, 0, 11])
+        result = least_squares(A, b)
+        text = str(result)
+        assert "Aᵀb = [19, 11]" in text
+        assert "x̂ = [1, 2]" in text
+        assert "Ax̂ = [4, 4, 3]" in text
+        assert "b - Ax̂ = [-2, -4, 8]" in text
+        latex = result._repr_latex_()
+        assert "A^{T}A" in latex
+        assert "\\lVert b - A\\hat{x} \\rVert" in latex
+        assert repr(result) == (
+            "LeastSquaresResult(shape=3×2, status=unique, solution=[1, 2])"
+        )
