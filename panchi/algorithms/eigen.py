@@ -4,6 +4,7 @@ from fractions import Fraction
 from math import lcm
 
 from panchi.algorithms.decompositions import qr
+from panchi.algorithms.errors import DependentVectorsError
 from panchi.algorithms.matrix_operations import (
     _require_square_matrix,
     determinant,
@@ -293,9 +294,10 @@ def eigen_qr(
             break
         try:
             decomposition = qr(current)
-        except ZeroDivisionError:
-            # A singular iterate cannot be orthonormalized by Gram-Schmidt;
-            # treat this as failure to converge rather than crashing.
+        except (DependentVectorsError, ZeroDivisionError):
+            # Gram-Schmidt fails on a singular iterate (DependentVectorsError)
+            # or when a tiny exact norm underflows to 0.0 in the float sqrt
+            # (ZeroDivisionError); treat either as failure to converge.
             break
         current = decomposition.r @ decomposition.q
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from panchi.algorithms.errors import DependentVectorsError
 from panchi.primitives.vector import Vector
 from panchi.utils.latex import aligned_to_latex, vector_to_latex
 from panchi.utils.types import Scalar
@@ -113,9 +114,8 @@ def vector_projection(projected_vector: Vector, axis_vector: Vector) -> Vector:
     Raises
     ------
     ValueError
-        If the vectors have different dimensions.
-    ZeroDivisionError
-        If axis_vector is the zero vector.
+        If the vectors have different dimensions, or if axis_vector is the
+        zero vector.
 
     Examples
     --------
@@ -124,9 +124,15 @@ def vector_projection(projected_vector: Vector, axis_vector: Vector) -> Vector:
     >>> print(vector_projection(v, a))
     [2.0, 0.0]
     """
-    scalar_projection = dot(projected_vector, axis_vector) / dot(
-        axis_vector, axis_vector
-    )
+    numerator = dot(projected_vector, axis_vector)
+    axis_length_squared = dot(axis_vector, axis_vector)
+    if axis_length_squared == 0:
+        raise ValueError(
+            "Cannot project onto axis_vector: axis_vector · axis_vector is 0, "
+            "so the projection formula would divide by zero. For real vectors "
+            "this means axis_vector is the zero vector."
+        )
+    scalar_projection = numerator / axis_length_squared
     return scalar_projection * axis_vector
 
 
@@ -208,6 +214,22 @@ def _gram_schmidt_steps(vectors: list[Vector]) -> list[GramSchmidtStep]:
             projections.append(projection)
             orthogonal_vector -= projection
 
+        if orthogonal_vector.magnitude_squared == 0:
+            if i == 0:
+                raise DependentVectorsError(
+                    "Vector 0 has squared length 0 (v · v = 0), so it cannot be "
+                    "normalized. For real vectors this means it is the zero "
+                    "vector. Gram-Schmidt needs linearly independent input; "
+                    "try basis(span(vectors)) first."
+                )
+            raise DependentVectorsError(
+                f"Vector {i} has squared length 0 after removing its "
+                "projections onto the earlier vectors, so it cannot be "
+                "normalized. For real vectors this means it is a linear "
+                "combination of the earlier vectors. Gram-Schmidt needs "
+                "linearly independent input; try basis(span(vectors)) first."
+            )
+
         orthogonal_vectors.append(orthogonal_vector)
         orthonormal = orthogonal_vector.normalize()
         steps.append(
@@ -249,10 +271,8 @@ def gram_schmidt(vectors: list[Vector], normalize: bool = True) -> list[Vector]:
     Raises
     ------
     ValueError
-        If vectors is empty.
-    ZeroDivisionError
-        If the vectors are linearly dependent (a vector reduces to the zero
-        vector and cannot be normalized).
+        If vectors is empty, or if the vectors are linearly dependent (a
+        vector is the zero vector or reduces to the zero vector).
 
     Examples
     --------
