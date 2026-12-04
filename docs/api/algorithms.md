@@ -11,7 +11,7 @@ from panchi.algorithms import cofactor_expansion, determinant_by_reduction, adju
 from panchi.algorithms import eigen, characteristic_polynomial, eigen_qr
 from panchi.algorithms import rank, nullity, is_invertible, is_symmetric
 from panchi.algorithms import span, standard_basis, column_space, row_space, null_space
-from panchi.algorithms import dot, cross, orthogonal_complement
+from panchi.algorithms import dot, cross, orthogonal_complement, project
 from panchi.algorithms import gram_schmidt, vector_projection
 ```
 
@@ -90,6 +90,8 @@ from panchi.algorithms import gram_schmidt, vector_projection
 
 ::: panchi.algorithms.orthogonal_complement
 
+::: panchi.algorithms.project
+
 ::: panchi.algorithms.gram_schmidt
 
 ::: panchi.algorithms.vector_projection
@@ -125,6 +127,8 @@ from panchi.algorithms import gram_schmidt, vector_projection
 ::: panchi.algorithms.CramerResult
 
 ::: panchi.algorithms.Solution
+
+::: panchi.algorithms.Projection
 
 ::: panchi.algorithms.EigenResult
 

@@ -5,9 +5,11 @@ from panchi.algorithms.vector_space_operations import (
     basis,
     contains,
     is_full_rank,
+    orthogonal_complement,
+    project,
     same_subspace,
 )
-from panchi.primitives import Vector
+from panchi.primitives import Vector, exact_vector
 from panchi.primitives.vector_space import VectorSpace
 from panchi.symbolic import sqrt
 
@@ -663,3 +665,155 @@ class TestVectorSpaceConversions:
         print(f"\n✓ snapshot unchanged after mutation: {snapshot} (expected ((1,2),))")
         assert snapshot == ((1, 2),)
         assert vs.to_tuple() == ((99, 2),)
+
+
+class TestProject:
+    """Test cases for orthogonal projection onto a subspace (issue #180)."""
+
+    def test_lay_6_3_example_2(self):
+        W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        y = exact_vector([1, 2, 3])
+        p = project(y, W)
+        print(f"\n✓ project([1,2,3], W) → ŷ = {p.projection}, z = {p.orthogonal}")
+        assert p.original == y
+        assert p.space is W
+        assert p.orthogonal_basis == [
+            exact_vector([2, 5, -1]),
+            exact_vector([-2, 1, 1]),
+        ]
+        assert p.components == [
+            exact_vector(["3/5", "3/2", "-3/10"]),
+            exact_vector(["-1", "1/2", "1/2"]),
+        ]
+        assert p.projection == exact_vector(["-2/5", 2, "1/5"])
+        assert p.orthogonal == exact_vector(["7/5", 0, "14/5"])
+        assert round(p.distance, 3) == 3.13
+
+    def test_vector_in_subspace_is_its_own_projection(self):
+        W = VectorSpace([exact_vector([1, 4]), exact_vector([2, 1])])
+        y = exact_vector([7, 14])  # 3*[1,4] + 2*[2,1]
+        p = project(y, W)
+        print(f"\n✓ project(y in W, W) → z = {p.orthogonal} (expected zero)")
+        assert p.projection == y
+        assert p.orthogonal == Vector([0, 0])
+        assert p.distance == 0
+
+    def test_vector_orthogonal_to_subspace_projects_to_zero(self):
+        W = VectorSpace([Vector([1, 0, 0]), Vector([0, 1, 0])])
+        y = Vector([0, 0, 5])
+        p = project(y, W)
+        print(f"\n✓ project([0,0,5], xy-plane) → ŷ = {p.projection} (expected zero)")
+        assert p.projection == Vector([0, 0, 0])
+        assert p.orthogonal == y
+        assert p.distance == 5
+
+    def test_orthogonal_component_lies_in_the_complement(self):
+        W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        p = project(exact_vector([1, 2, 3]), W)
+        print(f"\n✓ z = {p.orthogonal} lies in W⊥")
+        assert contains(W, p.projection)
+        assert contains(orthogonal_complement(W), p.orthogonal)
+
+    def test_dependent_spanning_set_matches_its_basis(self):
+        independent = [exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])]
+        W = VectorSpace(independent)
+        dependent = VectorSpace(independent + [exact_vector([0, 6, 0])])
+        y = exact_vector([1, 2, 3])
+        p = project(y, W)
+        q = project(y, dependent)
+        print(f"\n✓ dependent spanning set → {len(q.orthogonal_basis)} basis vectors")
+        assert len(q.orthogonal_basis) == 2
+        assert q.projection == p.projection
+        assert q.orthogonal == p.orthogonal
+
+    def test_int_dependent_spanning_set_drops_rounding_remainder(self):
+        W = VectorSpace([Vector([0, 3, -1]), Vector([-4, 5, 5]), Vector([-2, 1, 3])])
+        p = project(Vector([1, 0, 0]), W)
+        print(
+            f"\n✓ int dependent set → ŷ = {p.projection} (expected [2/7, -1/7, -3/7])"
+        )
+        assert len(p.orthogonal_basis) == 2
+        assert p.projection.to_list() == pytest.approx([2 / 7, -1 / 7, -3 / 7])
+
+    def test_float_redundant_spanning_set_matches_exact(self):
+        gens = [[-3, -3, -2, 0], [2, 3, 0, -3], [-7, -9, -2, 6], [3, 3, 2, 0]]
+        y = [1, -3, 0, -1]
+        exact = project(exact_vector(y), VectorSpace([exact_vector(g) for g in gens]))
+        floats = project(
+            Vector([float(x) for x in y]),
+            VectorSpace([Vector([float(x) for x in g]) for g in gens]),
+        )
+        print(f"\n✓ float redundant set → ŷ = {floats.projection}")
+        assert len(floats.orthogonal_basis) == 2
+        assert floats.projection.to_list() == pytest.approx(
+            [float(x) for x in exact.projection]
+        )
+
+    def test_nearly_parallel_float_spanning_set_stays_accurate(self):
+        W = VectorSpace([Vector([1, 1e-8, 0]), Vector([1, 0, 1e-8]), Vector([1, 0, 0])])
+        p = project(Vector([0, 1, 0]), W)
+        print(f"\n✓ nearly parallel floats spanning R³ → ŷ = {p.projection}")
+        assert p.projection.to_list() == pytest.approx([0, 1, 0], abs=1e-6)
+
+    def test_float_rounding_does_not_add_a_false_basis_vector(self):
+        W = VectorSpace([Vector([1, 1e-8, 0]), Vector([1, 0, 0]), Vector([0, 1, 0])])
+        p = project(Vector([1, 0, 0]), W)
+        print(f"\n✓ float plane with a near-parallel pair → ŷ = {p.projection}")
+        assert len(p.orthogonal_basis) == 2
+        assert p.projection.to_list() == pytest.approx([1, 0, 0], abs=1e-6)
+
+    def test_zero_subspace_projects_to_zero(self):
+        W = VectorSpace([Vector([0, 0, 0])])
+        y = Vector([1, 2, 3])
+        p = project(y, W)
+        print(f"\n✓ project onto zero subspace → ŷ = {p.projection}")
+        assert p.orthogonal_basis == []
+        assert p.components == []
+        assert p.projection == Vector([0, 0, 0])
+        assert p.orthogonal == y
+        assert round(p.distance, 3) == round(y.magnitude, 3)
+
+    def test_wrong_dimension_raises_value_error(self):
+        W = VectorSpace([Vector([1, 0, 0]), Vector([0, 1, 0])])
+        print("\n✓ project(Vector([1, 2]), R³-space) → raises ValueError")
+        with pytest.raises(ValueError) as excinfo:
+            project(Vector([1, 2]), W)
+        assert "Dimensions must match" in str(excinfo.value)
+
+    def test_non_vector_raises_type_error(self):
+        W = VectorSpace([Vector([1, 0])])
+        print("\n✓ project([1, 2], W) → raises TypeError")
+        with pytest.raises(TypeError) as excinfo:
+            project([1, 2], W)
+        assert "requires a Vector" in str(excinfo.value)
+
+    def test_non_vector_space_raises_type_error(self):
+        print("\n✓ project(Vector([1, 2]), 'not a space') → raises TypeError")
+        with pytest.raises(TypeError) as excinfo:
+            project(Vector([1, 2]), "not a space")
+        assert "requires a VectorSpace" in str(excinfo.value)
+
+    def test_str_shows_the_decomposition(self):
+        W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        p = project(exact_vector([1, 2, 3]), W)
+        text = str(p)
+        print("\n✓ str(projection) lists basis, components, ŷ, z and distance")
+        assert "Orthogonal basis:" in text
+        assert "u0 = [2, 5, -1]" in text
+        assert "(y·u0 / u0·u0) u0 = (3/10) · [2, 5, -1] = [3/5, 3/2, -3/10]" in text
+        assert "ŷ = [3/5, 3/2, -3/10] + [-1, 1/2, 1/2] = [-2/5, 2, 1/5]" in text
+        assert "z = y - ŷ = [7/5, 0, 14/5]" in text
+        assert "distance = ‖z‖ = " in text
+
+    def test_repr_and_latex(self):
+        W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        p = project(exact_vector([1, 2, 3]), W)
+        print(f"\n✓ repr(projection) = {repr(p)}")
+        assert (
+            repr(p) == "Projection(dims=3, subspace_dim=2, projection=[-2/5, 2, 1/5])"
+        )
+        latex = p._repr_latex_()
+        assert "\\begin{aligned}" in latex
+        assert "\\hat{y}" in latex
+        assert "\\frac{3}{10}" in latex
+        assert "\\lVert z \\rVert" in latex
