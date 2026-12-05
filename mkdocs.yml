@@ -67,6 +67,8 @@ nav:
     - Solving Systems: user-guide/solving-systems.md
     - Visualizations: user-guide/visualizations.md
     - Rich Display: user-guide/rich-display.md
+  - Worked Examples:
+    - Diagonalization: worked-examples/diagonalization.md
   - API Reference:
     - panchi: api/panchi.md
     - panchi.algorithms: api/algorithms.md
