@@ -34,6 +34,12 @@ class TestValidation:
         with pytest.raises(ValueError):
             eigen(Matrix([[1, 2, 3], [4, 5, 6]]))
 
+    def test_empty_matrix_raises_value_error(self):
+        with pytest.raises(ValueError, match="empty"):
+            characteristic_polynomial(Matrix([]))
+        with pytest.raises(ValueError, match="empty"):
+            eigen(Matrix([]))
+
     def test_too_large_points_to_eigen_qr(self):
         with pytest.raises(ValueError, match="eigen_qr"):
             eigen(identity(4))

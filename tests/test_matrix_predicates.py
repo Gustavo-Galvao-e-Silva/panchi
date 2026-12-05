@@ -84,6 +84,9 @@ class TestIsInvertible:
     def test_identity(self):
         assert is_invertible(Matrix([[1, 0], [0, 1]])) is True
 
+    def test_empty_matrix(self):
+        assert is_invertible(Matrix([])) is False
+
 
 class TestIsSymmetric:
     """is_symmetric()."""
