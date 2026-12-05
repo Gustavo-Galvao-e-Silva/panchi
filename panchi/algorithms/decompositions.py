@@ -286,8 +286,9 @@ def svd(
     TypeError
         If matrix is not a Matrix, or an entry cannot be converted to float.
     ValueError
-        If an entry is NaN or infinite, record is not a valid level,
-        max_sweeps < 1, or tolerance <= 0.
+        If the matrix is empty (0 rows or 0 columns), an entry is NaN or
+        infinite, record is not a valid level, max_sweeps < 1, or
+        tolerance <= 0.
 
     See Also
     --------
@@ -307,6 +308,12 @@ def svd(
     """
     if not isinstance(matrix, Matrix):
         raise TypeError(f"svd() requires a Matrix. Got {type(matrix).__name__}.")
+    if matrix.rows == 0 or matrix.cols == 0:
+        raise ValueError(
+            f"Cannot compute the SVD of an empty matrix. "
+            f"Your matrix is {matrix.rows}×{matrix.cols}; "
+            f"it must have at least one row and one column."
+        )
     if record not in _RECORD_LEVELS:
         raise ValueError(
             f"record must be one of {', '.join(repr(r) for r in _RECORD_LEVELS)}. "
