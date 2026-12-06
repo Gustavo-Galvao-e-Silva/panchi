@@ -134,7 +134,7 @@ In a notebook, the result renders as LaTeX: the characteristic polynomial, its f
 The pieces `eigen()` uses are available on their own in `panchi.symbolic`:
 
 ```python
-from panchi.symbolic import Polynomial, QuadraticNumber, sqrt, exact_roots
+from panchi.symbolic import Polynomial, QuadraticNumber, sqrt, exact_roots, quadratic_roots
 
 p = pan.characteristic_polynomial(A)
 p.rational_roots()          # rational root theorem
@@ -143,6 +143,31 @@ exact_roots(p)              # [(root, multiplicity), ...]
 
 phi = (1 + sqrt(5)) / 2
 phi * phi == phi + 1        # True, exactly
+```
+
+`quadratic_roots(p)` solves a degree-2 polynomial with the quadratic formula. `degree` and
+`leading_coefficient` are properties of `Polynomial`:
+
+```python
+p = Polynomial([-1, -1, 1])   # λ² - λ - 1
+p.degree                      # 2
+p.leading_coefficient         # 1
+for root, multiplicity in quadratic_roots(p):
+    print(root, multiplicity)
+# (1 - √5)/2 1
+# (1 + √5)/2 1
+```
+
+`QuadraticNumber` stores $a + b\sqrt{d}$. `conjugate()` and `norm()` are methods, while `real`,
+`imag` and `is_real` are properties:
+
+```python
+z = 1 + sqrt(-1)
+print(z.conjugate())  # 1 - i
+print(z.norm())       # 2
+z.real                # 1
+z.imag                # 1
+z.is_real             # False
 ```
 
 See [Exact Arithmetic](exact-arithmetic.md#square-roots-and-complex-numbers) for more on `QuadraticNumber`.
