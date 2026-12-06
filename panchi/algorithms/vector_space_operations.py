@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from panchi.algorithms.matrix_operations import _null_space_basis, rank, solve
 from panchi.algorithms.reductions import ref, rref
+from panchi.algorithms.results import Projection
+from panchi.algorithms.vector_operations import vector_projection
 from panchi.primitives.factories import unit_vector, vector_column_matrix, zero_vector
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -372,3 +374,118 @@ def orthogonal_complement(space: VectorSpace) -> VectorSpace:
 
     row_matrix = Matrix([v.to_list() for v in basis_vectors])
     return null_space(row_matrix)
+
+
+def project(y: Vector, space: VectorSpace) -> Projection:
+    """
+    Project a vector orthogonally onto a subspace.
+
+    The orthogonal projection of y onto W is the unique vector ŷ in W such
+    that y - ŷ is orthogonal to W, so that y = ŷ + z with z in W⊥
+    (the Orthogonal Decomposition Theorem). First Gram-Schmidt runs over
+    the spanning vectors without normalizing, dropping any vector that
+    reduces to zero because it depends on earlier ones. This gives an
+    orthogonal basis u_0, ..., u_{k-1} of W. Then ŷ is the sum of the
+    projections of y onto each basis vector:
+
+        ŷ = (y·u_0 / u_0·u_0) u_0 + ... + (y·u_{k-1} / u_{k-1}·u_{k-1}) u_{k-1}
+
+    The orthogonal component z = y - ŷ lies in W⊥, and ‖z‖ is the distance
+    from y to W. With vectors and spaces built with ``exact_vector``, the
+    orthogonal basis, the components, ŷ and z are all exact. When the
+    arithmetic is in floats (float entries, or int entries divided during
+    Gram-Schmidt), each remainder is orthogonalized a second time to clean
+    up rounding, and a remainder shorter than 1e-10 times the original
+    vector counts as zero.
+
+    Parameters
+    ----------
+    y : Vector
+        The vector to project.
+    space : VectorSpace
+        The subspace to project onto.
+
+    Returns
+    -------
+    Projection
+        The projection ŷ, the orthogonal component z, the orthogonal basis
+        used, and the individual projection terms.
+
+    Raises
+    ------
+    TypeError
+        If y is not a Vector or space is not a VectorSpace.
+    ValueError
+        If y has a different number of components than the vectors in the
+        space.
+
+    Examples
+    --------
+    >>> from panchi import VectorSpace, exact_vector
+    >>> W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+    >>> p = project(exact_vector([1, 2, 3]), W)
+    >>> print(p.projection)
+    [-2/5, 2, 1/5]
+    >>> print(p.orthogonal)
+    [7/5, 0, 14/5]
+    >>> round(p.distance, 3)
+    3.13
+
+    See Also
+    --------
+    orthogonal_complement : the set of all vectors orthogonal to a space
+    vector_projection : the projection onto a single vector
+    """
+    if not isinstance(y, Vector):
+        raise TypeError(f"project() requires a Vector. Got {type(y).__name__}.")
+
+    if not isinstance(space, VectorSpace):
+        raise TypeError(
+            f"project() requires a VectorSpace. Got {type(space).__name__}."
+        )
+
+    if y.dims != space.ambient_dims:
+        raise ValueError(
+            f"Vector has {y.dims} component(s), but this space lives in "
+            f"R^{space.ambient_dims}. Dimensions must match."
+        )
+
+    orthogonal_basis = _orthogonal_basis(space.data)
+    components = [vector_projection(y, u) for u in orthogonal_basis]
+
+    projection = zero_vector(y.dims)
+    for component in components:
+        projection = projection + component
+
+    return Projection(
+        y,
+        space,
+        orthogonal_basis,
+        components,
+        projection,
+        y - projection,
+    )
+
+
+def _orthogonal_basis(vectors: list[Vector]) -> list[Vector]:
+    """Run Gram-Schmidt without normalizing, dropping vectors that reduce to 0."""
+    orthogonal: list[Vector] = []
+    for vector in vectors:
+        remainder = _remove_projections(vector, orthogonal)
+        squared = remainder.magnitude_squared
+        if isinstance(squared, float):
+            remainder = _remove_projections(remainder, orthogonal)
+            dependent = remainder.magnitude_squared <= 1e-20 * vector.magnitude_squared
+        else:
+            dependent = squared == 0
+        if not dependent:
+            orthogonal.append(remainder)
+    return orthogonal
+
+
+def _remove_projections(vector: Vector, orthogonal: list[Vector]) -> Vector:
+    """Subtract the projection onto each orthogonal vector, one at a time."""
+    remainder = vector
+    for previous in orthogonal:
+        remainder = remainder - vector_projection(remainder, previous)
+    return remainder
