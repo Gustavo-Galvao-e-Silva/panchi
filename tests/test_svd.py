@@ -364,6 +364,11 @@ class TestSVDValidation:
         with pytest.raises(TypeError):
             svd([[1, 2], [3, 4]])
 
+    @pytest.mark.parametrize("empty", [Matrix([]), Matrix([[]])])
+    def test_empty_matrix_raises_value_error(self, empty):
+        with pytest.raises(ValueError, match="empty"):
+            svd(empty)
+
     @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
     def test_non_finite_entry(self, bad):
         with pytest.raises(ValueError):

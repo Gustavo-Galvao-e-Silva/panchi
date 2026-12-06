@@ -16,6 +16,7 @@ from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
 from panchi.utils.deprecation import warn_deprecated
 from panchi.utils.types import Scalar
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def _require_square_matrix(matrix: Matrix, what: str) -> None:
@@ -180,7 +181,8 @@ def inverse(matrix: Matrix) -> InverseResult:
     TypeError
         If matrix is not a Matrix instance.
     ValueError
-        If matrix is not square, or if matrix is singular (rank < n).
+        If matrix is not square, is empty (0×0), or if matrix is singular
+        (rank < n).
 
     Examples
     --------
@@ -191,6 +193,7 @@ def inverse(matrix: Matrix) -> InverseResult:
      [1.5, -0.5]]
     """
     _require_square_matrix(matrix, "inverse")
+    _require_non_empty_matrix(matrix)
     n = matrix.rows
     matrix_rref = rref(matrix)
     if matrix_rref.rank != n:
@@ -617,11 +620,12 @@ def nullity(matrix: Matrix) -> int:
 
 def is_invertible(matrix: Matrix) -> bool:
     """
-    Return True if the matrix is square and invertible (full rank).
+    Return True if the matrix is non-empty, square, and invertible (full rank).
 
-    A matrix is invertible exactly when it is square and its rank equals its
-    number of rows (equivalently, its determinant is non-zero). This uses the
-    rank via RREF rather than the O(n!) cofactor determinant.
+    A matrix is invertible when it is at least 1×1, square, and its rank
+    equals its number of rows (equivalently, its determinant is non-zero).
+    Empty (0×0) matrices return False, matching ``inverse()``. This uses
+    the rank via RREF rather than the O(n!) cofactor determinant.
 
     Parameters
     ----------
@@ -631,7 +635,8 @@ def is_invertible(matrix: Matrix) -> bool:
     Returns
     -------
     bool
-        True if the matrix is square and full rank, False otherwise.
+        True if the matrix is non-empty, square, and full rank, False
+        otherwise.
 
     Examples
     --------
@@ -640,7 +645,7 @@ def is_invertible(matrix: Matrix) -> bool:
     >>> is_invertible(Matrix([[1, 2], [2, 4]]))
     False
     """
-    return matrix.is_square and rank(matrix) == matrix.rows
+    return matrix.rows > 0 and matrix.is_square and rank(matrix) == matrix.rows
 
 
 def is_symmetric(matrix: Matrix) -> bool:
