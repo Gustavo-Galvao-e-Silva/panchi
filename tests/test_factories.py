@@ -1,8 +1,11 @@
+from decimal import Decimal
+from fractions import Fraction
 from math import isclose, pi
 
 import pytest
 
 import panchi as pan
+from panchi.symbolic import sqrt
 
 
 class TestIdentityMatrix:
@@ -25,9 +28,11 @@ class TestIdentityMatrix:
         assert ident.data == [[1]]
 
     def test_identity_invalid_type(self):
-        print("\n✓ identity(2.5) → raises TypeError")
+        print("\n✓ identity(2.5), identity(True) → raise TypeError")
         with pytest.raises(TypeError):
             pan.identity(2.5)
+        with pytest.raises(TypeError, match="bool"):
+            pan.identity(True)
 
     def test_identity_negative(self):
         print("\n✓ identity(-1) → raises ValueError")
@@ -55,9 +60,11 @@ class TestZeroMatrix:
         assert Z.data == [[0, 0], [0, 0]]
 
     def test_zero_matrix_invalid_type(self):
-        print("\n✓ zero_matrix(2.5, 3) → raises TypeError")
+        print("\n✓ zero_matrix(2.5, 3), zero_matrix(True, 2) → raise TypeError")
         with pytest.raises(TypeError):
             pan.zero_matrix(2.5, 3)
+        with pytest.raises(TypeError, match="bool"):
+            pan.zero_matrix(True, 2)
 
     def test_zero_matrix_negative(self):
         print("\n✓ zero_matrix(-1, 2) → raises ValueError")
@@ -81,9 +88,11 @@ class TestOneMatrix:
         assert ones.data == [[1, 1], [1, 1]]
 
     def test_one_matrix_invalid_type(self):
-        print("\n✓ one_matrix(2, 3.5) → raises TypeError")
+        print("\n✓ one_matrix(2, 3.5), one_matrix(2, True) → raise TypeError")
         with pytest.raises(TypeError):
             pan.one_matrix(2, 3.5)
+        with pytest.raises(TypeError, match="bool"):
+            pan.one_matrix(2, True)
 
     def test_one_matrix_zero(self):
         print("\n✓ one_matrix(0, 2) → raises ValueError")
@@ -106,9 +115,11 @@ class TestZeroVector:
         assert z.data == [0]
 
     def test_zero_vector_invalid_type(self):
-        print("\n✓ zero_vector(3.5) → raises TypeError")
+        print("\n✓ zero_vector(3.5), zero_vector(True) → raise TypeError")
         with pytest.raises(TypeError):
             pan.zero_vector(3.5)
+        with pytest.raises(TypeError, match="bool"):
+            pan.zero_vector(True)
 
     def test_zero_vector_negative(self):
         print("\n✓ zero_vector(-1) → raises ValueError")
@@ -132,9 +143,11 @@ class TestOneVector:
         assert o.data == [1]
 
     def test_one_vector_invalid_type(self):
-        print("\n✓ one_vector('3') → raises TypeError")
+        print("\n✓ one_vector('3'), one_vector(True) → raise TypeError")
         with pytest.raises(TypeError):
             pan.one_vector("3")
+        with pytest.raises(TypeError, match="bool"):
+            pan.one_vector(True)
 
 
 class TestUnitVector:
@@ -164,6 +177,56 @@ class TestUnitVector:
         print("\n✓ unit_vector(3, -1) → raises ValueError")
         with pytest.raises(ValueError):
             pan.unit_vector(3, -1)
+
+    def test_unit_vector_bool_arguments(self):
+        print("\n✓ unit_vector(True, 0), unit_vector(2, True) → TypeError")
+        with pytest.raises(TypeError, match="bool"):
+            pan.unit_vector(True, 0)
+        with pytest.raises(TypeError, match="bool"):
+            pan.unit_vector(2, True)
+
+
+class TestExactFactories:
+    """Test cases for exact Fraction factory functions."""
+
+    def test_exact_vector_converts_supported_inputs(self):
+        v = pan.exact_vector(
+            [2, 0.5, Fraction(1, 3), "1/3", "2", "2.5", "0.1", Decimal("0.1")]
+        )
+        print(
+            "\n✓ exact_vector accepts int, float, Fraction, Decimal and numeric strings"
+        )
+        assert v.data[:3] == [Fraction(2), Fraction(1, 2), Fraction(1, 3)]
+        assert v.data[3:] == [
+            Fraction(1, 3),
+            2,
+            Fraction(5, 2),
+            Fraction(1, 10),
+            Fraction(1, 10),
+        ]
+
+    def test_exact_factories_reject_bool(self):
+        print("\n✓ exact_vector([True, 0]), exact_matrix([[True, 0]]) → TypeError")
+        with pytest.raises(TypeError, match="bool"):
+            pan.exact_vector([True, 0])
+        with pytest.raises(TypeError, match="bool"):
+            pan.exact_matrix([[True, 0]])
+
+    def test_exact_matrix_rejects_quadratic_number(self):
+        print("\n✓ exact_matrix([[sqrt(2)]]) → TypeError explains Fraction entries")
+        with pytest.raises(TypeError, match="already exact"):
+            pan.exact_matrix([[sqrt(2)]])
+
+    def test_exact_vector_rejects_unsupported_entries(self):
+        print("\n✓ exact_vector rejects None, non-numeric strings, inf and 1/0")
+        with pytest.raises(TypeError, match="NoneType"):
+            pan.exact_vector([None])
+        with pytest.raises(TypeError, match="abc"):
+            pan.exact_vector(["abc"])
+        with pytest.raises(TypeError, match="inf"):
+            pan.exact_vector([float("inf")])
+        with pytest.raises(TypeError, match="1/0"):
+            pan.exact_vector(["1/0"])
 
 
 class TestDiagonal:
@@ -231,6 +294,8 @@ class TestRandomVector:
             pan.random_vector(-3)
         with pytest.raises(TypeError):
             pan.random_vector(2.5)
+        with pytest.raises(TypeError, match="bool"):
+            pan.random_vector(True)
 
 
 class TestRandomMatrix:
@@ -261,6 +326,8 @@ class TestRandomMatrix:
             pan.random_matrix(2.5, 2)
         with pytest.raises(TypeError):
             pan.random_matrix(2, 2.5)
+        with pytest.raises(TypeError, match="bool"):
+            pan.random_matrix(True, 2)
         with pytest.raises(ValueError):
             pan.random_matrix(2, 0)
         with pytest.raises(ValueError):
