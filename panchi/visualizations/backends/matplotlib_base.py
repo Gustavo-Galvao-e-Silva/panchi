@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from fractions import Fraction
 from pathlib import Path
 
 import matplotlib.animation as animation
@@ -137,7 +138,7 @@ class _MatplotlibBackendBase(_BaseBackend):
             anim.save(
                 str(self.save_path / f"{name}.gif"),
                 writer="pillow",
-                fps=1000 // interval,
+                fps=Fraction(1000, interval),  # type: ignore[arg-type]
             )
             plt.close(anim._fig)
             return None

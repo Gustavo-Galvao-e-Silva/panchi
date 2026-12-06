@@ -3,6 +3,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import pytest
+from PIL import Image, ImageSequence
 
 from panchi import Matrix, Vector, VectorSpace
 from panchi.algorithms import rank, ref, rref
@@ -757,3 +758,62 @@ class TestPlotCompression:
 
         with pytest.raises(ValueError):
             plot_compression(result, [-1])
+
+
+# ==================== ANIMATION TIMING ====================
+
+
+class TestAnimationTiming:
+    """Test cases for frames and interval validation in the animate methods."""
+
+    METHODS = (
+        "animate_addition",
+        "animate_scaling",
+        "animate_transform",
+        "animate_reduction",
+    )
+
+    @staticmethod
+    def _animate(method, **timing):
+        animator = Animator2D()
+        if method == "animate_addition":
+            return animator.animate_addition(Vector([1, 2]), Vector([2, 1]), **timing)
+        if method == "animate_scaling":
+            return animator.animate_scaling(Vector([1, 2]), 2, **timing)
+        if method == "animate_transform":
+            return animator.animate_transform(Matrix([[1, 0], [0, 1]]), **timing)
+        return animator.animate_reduction(rref(Matrix([[1, 2], [3, 4]])), **timing)
+
+    @pytest.mark.parametrize("method", METHODS)
+    @pytest.mark.parametrize("frames", [0, 1])
+    def test_rejects_frames_below_two(self, method, frames):
+        with pytest.raises(
+            ValueError, match=f"frames must be at least 2.*Got {frames}"
+        ):
+            self._animate(method, frames=frames)
+        print(f"\n✓ {method} frames={frames} → raises ValueError")
+
+    @pytest.mark.parametrize("method", METHODS)
+    def test_rejects_zero_interval(self, method):
+        with pytest.raises(ValueError, match="interval must be at least 1.*Got 0"):
+            self._animate(method, interval=0)
+        print(f"\n✓ {method} interval=0 → raises ValueError")
+
+    @pytest.mark.parametrize("method", METHODS)
+    @pytest.mark.parametrize("argument", ["frames", "interval"])
+    @pytest.mark.parametrize("value", [True, 2.5, "2"])
+    def test_rejects_non_integer_timing(self, method, argument, value):
+        with pytest.raises(TypeError, match=f"{argument} must be an integer"):
+            self._animate(method, **{argument: value})
+        print(f"\n✓ {method} {argument}={value!r} → raises TypeError")
+
+    @pytest.mark.parametrize("interval", [30, 2000])
+    def test_gif_frames_last_the_interval(self, tmp_path, interval):
+        animator = Animator2D(save_path=tmp_path)
+        animator.animate_scaling(Vector([1, 2]), 2, frames=3, interval=interval)
+        with Image.open(tmp_path / "animate_scaling.gif") as gif:
+            durations = [
+                frame.info["duration"] for frame in ImageSequence.Iterator(gif)
+            ]
+        assert durations[1] == interval
+        print(f"\n✓ interval={interval} → GIF frames last {interval} ms")
