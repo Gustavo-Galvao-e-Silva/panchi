@@ -10,6 +10,7 @@ from panchi.algorithms.vector_operations import _gram_schmidt_steps
 from panchi.primitives.factories import identity, vector_column_matrix
 from panchi.primitives.matrix import Matrix
 from panchi.utils.deprecation import warn_deprecated
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def _calculate_l(n: int, steps: list[RowOperation]) -> Matrix:
@@ -308,12 +309,7 @@ def svd(
     """
     if not isinstance(matrix, Matrix):
         raise TypeError(f"svd() requires a Matrix. Got {type(matrix).__name__}.")
-    if matrix.rows == 0 or matrix.cols == 0:
-        raise ValueError(
-            f"Cannot compute the SVD of an empty matrix. "
-            f"Your matrix is {matrix.rows}×{matrix.cols}; "
-            f"it must have at least one row and one column."
-        )
+    _require_non_empty_matrix(matrix)
     if record not in _RECORD_LEVELS:
         raise ValueError(
             f"record must be one of {', '.join(repr(r) for r in _RECORD_LEVELS)}. "

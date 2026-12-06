@@ -19,15 +19,13 @@ from panchi.symbolic.polynomial import Polynomial
 from panchi.symbolic.quadratic_number import QuadraticNumber, _simplify
 from panchi.symbolic.roots import exact_roots
 from panchi.utils.types import Scalar
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def _validate_exact_small_square(matrix: Matrix, task: str) -> None:
     """Check that matrix is a 1×1, 2×2 or 3×3 Matrix with rational entries."""
     _require_square_matrix(matrix, task.lower())
-    if matrix.rows == 0:
-        raise ValueError(
-            f"{task} requires at least a 1×1 matrix, but got an empty 0×0 matrix."
-        )
+    _require_non_empty_matrix(matrix)
     if matrix.rows > 3:
         raise ValueError(
             f"Exact eigenvalues are supported for 2×2 and 3×3 matrices, but "

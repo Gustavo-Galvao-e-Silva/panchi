@@ -16,6 +16,7 @@ from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
 from panchi.utils.deprecation import warn_deprecated
 from panchi.utils.types import Scalar
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def _require_square_matrix(matrix: Matrix, what: str) -> None:
@@ -192,12 +193,8 @@ def inverse(matrix: Matrix) -> InverseResult:
      [1.5, -0.5]]
     """
     _require_square_matrix(matrix, "inverse")
+    _require_non_empty_matrix(matrix)
     n = matrix.rows
-    if n == 0:
-        raise ValueError(
-            "Cannot compute the inverse of an empty (0×0) matrix. "
-            "The matrix must be at least 1×1."
-        )
     matrix_rref = rref(matrix)
     if matrix_rref.rank != n:
         raise ValueError(
