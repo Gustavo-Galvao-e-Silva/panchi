@@ -6,6 +6,7 @@ from panchi.algorithms.results import (
     CramerResult,
     DeterminantReduction,
     InverseResult,
+    LeastSquaresResult,
     Reduction,
     Solution,
 )
@@ -787,3 +788,104 @@ def solve(A: Matrix, b: Vector, tolerance: float = 0.0) -> Solution:
     ]
     solution = Vector([applied_b[row] for row in pivot_row_indices])
     return Solution(A, b, "unique", solution, steps)
+
+
+def least_squares(A: Matrix, b: Vector) -> LeastSquaresResult:
+    """
+    Find the least-squares solution of a system Ax ≈ b.
+
+    When b is not in the column space of A, Ax = b has no exact solution.
+    The least-squares solution x̂ minimizes the distance ‖b - Ax‖, and it
+    solves the normal equations AᵀA x = Aᵀb, which always have a solution in
+    exact arithmetic. The residual b - Ax̂ is orthogonal to every column of A.
+
+    When the columns of A are linearly independent, AᵀA is invertible and x̂
+    is unique. When they are dependent, the normal equations have infinitely
+    many solutions; they all produce the same projection Ax̂, so the
+    projection, residual and error are computed from the particular solution.
+
+    With int or float entries, ``solve`` divides in floating point, and
+    rounding can hide dependent columns (status 'unique' instead of
+    'infinite') or even make the normal equations look inconsistent. Forming
+    AᵀA in floats can also round away a nearly dependent column, so the
+    computed normal equations describe a slightly different system. Build A
+    and b with ``exact_matrix`` and ``exact_vector`` for exact answers.
+
+    Parameters
+    ----------
+    A : Matrix
+        The coefficient matrix, typically with more rows than columns.
+    b : Vector
+        The target vector, whose length must equal the number of rows of A.
+
+    Returns
+    -------
+    LeastSquaresResult
+        The normal-equations matrix AᵀA and target Aᵀb, the least-squares
+        solution (None when infinitely many exist), the projection Ax̂, the
+        residual b - Ax̂, and its magnitude.
+
+    Raises
+    ------
+    TypeError
+        If A is not a Matrix instance, or b is not a Vector instance.
+    ValueError
+        If the number of rows in A does not match the length of b, or if
+        floating-point rounding makes the normal equations inconsistent.
+
+    Examples
+    --------
+    >>> from panchi.primitives import exact_matrix, exact_vector
+    >>> A = exact_matrix([[4, 0], [0, 2], [1, 1]])
+    >>> b = exact_vector([2, 0, 11])
+    >>> result = least_squares(A, b)
+    >>> print(result.solution)
+    [1, 2]
+    >>> print(result.residual)
+    [-2, -4, 8]
+    >>> result.error
+    9.16515138991168
+
+    See Also
+    --------
+    solve : Solve a consistent linear system Ax = b exactly.
+    """
+    if not isinstance(A, Matrix):
+        raise TypeError(
+            f"Expected a Matrix for A, but got {type(A).__name__}. "
+            f"Least squares is only defined for Matrix objects."
+        )
+    if not isinstance(b, Vector):
+        raise TypeError(
+            f"Expected a Vector for b, but got {type(b).__name__}. "
+            f"Least squares is only defined for Vector objects."
+        )
+    if A.rows != b.dims:
+        raise ValueError(
+            f"The number of rows in A must match the length of b. "
+            f"A has {A.rows} rows but b has {b.dims} entries."
+        )
+
+    normal_matrix = A.T @ A
+    normal_target = A.T @ b
+    normal_solution = solve(normal_matrix, normal_target)
+
+    x_hat = normal_solution.solution
+    if x_hat is None:
+        x_hat = normal_solution.particular
+    if x_hat is None:
+        raise ValueError(
+            "The normal equations AᵀA x = Aᵀb came out inconsistent. They "
+            "always have a solution in exact arithmetic, so this comes from "
+            "floating-point rounding. Build A and b with exact_matrix and "
+            "exact_vector to solve exactly."
+        )
+    projection = A @ x_hat
+
+    return LeastSquaresResult(
+        A,
+        b,
+        normal_solution,
+        projection,
+        b - projection,
+    )
