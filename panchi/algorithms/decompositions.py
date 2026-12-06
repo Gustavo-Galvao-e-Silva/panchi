@@ -142,7 +142,7 @@ def qr(matrix: Matrix) -> QRDecomposition:
     This is the reduced ("thin") QR decomposition and assumes the columns
     of the matrix are linearly independent. Dependent columns produce a zero
     orthogonal vector during Gram-Schmidt, which cannot be normalized and
-    raises ZeroDivisionError.
+    raises ValueError.
 
     Parameters
     ----------
@@ -158,7 +158,7 @@ def qr(matrix: Matrix) -> QRDecomposition:
 
     Raises
     ------
-    ZeroDivisionError
+    ValueError
         If the columns of the matrix are linearly dependent.
 
     Examples
