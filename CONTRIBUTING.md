@@ -18,7 +18,8 @@ project layout and exact commands.
 pip install -e ".[dev]"       # setup (inside a virtual environment)
 pre-commit install            # optional: run ruff + black on every commit
 pytest tests/ -m "not manim"  # fast tests (skips manim rendering)
-pytest tests/                 # full test suite
+pytest tests/ panchi          # full test suite and docstring examples
+pytest panchi                 # docstring examples
 ruff check panchi tests       # lint (CI blocks on this)
 black panchi tests            # format (CI blocks on this)
 mypy panchi/path/to/file.py   # type check the files you touch

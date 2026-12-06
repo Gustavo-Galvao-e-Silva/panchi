@@ -306,8 +306,8 @@ def test_add_different_dimensions(self):
 # Everyday loop: skip the slow manim rendering tests
 pytest tests/ -m "not manim"
 
-# Run all tests (renders manim videos if manim is installed)
-pytest tests/
+# Run all tests and docstring examples (renders manim videos if manim is installed)
+pytest tests/ panchi
 
 # Run specific test file
 pytest tests/test_vector.py
@@ -392,6 +392,10 @@ index : int
 ```
 
 ### Examples in Docstrings
+pytest runs these examples, so stale ones fail the build. The public names of
+`panchi`, `panchi.algorithms`, and `panchi.symbolic` are available without an import,
+and you can run the examples with `pytest panchi`.
+
 - Use actual code that can be copied and run
 - Show expected output
 - Cover common use cases
@@ -421,7 +425,7 @@ Follow all code standards and write tests as you go.
 
 ### 4. Run Checks
 ```bash
-pytest tests/
+pytest tests/ panchi
 ruff check panchi tests
 black --check panchi tests
 mkdocs build --strict   # only if you changed docs or docstrings (needs pip install -e ".[docs]")
