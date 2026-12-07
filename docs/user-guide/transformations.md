@@ -25,6 +25,8 @@ print(A @ v)  # [2, 3]
 
 This scales the x-component by 2 and the y-component by 3. The matrix encodes the transformation; the vector is what gets transformed.
 
+[Change of Basis](change-of-basis.md) shows how to write the same transformation in another basis.
+
 ## Rotation matrices
 
 A rotation matrix rotates vectors without changing their magnitude. panchi provides factory functions for 2D and 3D rotations:

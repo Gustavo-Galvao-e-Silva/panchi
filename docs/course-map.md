@@ -27,6 +27,6 @@ the arrow is what the line returns.
 These pieces of a standard course are still missing:
 
 - **Least squares.** There is no least-squares solver. Feature: [#179](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/179). Guide: [#173](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/173).
-- **Change of basis and coordinates.** There is no coordinate-vector or transition-matrix helper. Feature: [#183](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/183). Guide: [#174](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/174).
+- **Change of basis and coordinates.** There is no coordinate-vector or transition-matrix helper; [Change of Basis](user-guide/change-of-basis.md) does it with `solve` and `inverse`. Feature: [#183](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/183).
 - **Projection onto a subspace.** `vector_projection` projects onto the line spanned by one vector. There is no helper for projecting onto a subspace spanned by several vectors. Feature: [#180](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/180).
 - **Orthogonality guide.** The functions exist, but there is no user-guide page for them yet. Docs: [#171](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/171).
