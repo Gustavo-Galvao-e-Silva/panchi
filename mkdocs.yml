@@ -74,3 +74,4 @@ nav:
     - panchi.symbolic: api/symbolic.md
     - panchi.visualizations: api/visualizations.md
   - Contributing: contributing.md
+  - Architecture: architecture.md
