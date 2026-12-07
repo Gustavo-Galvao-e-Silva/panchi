@@ -149,6 +149,8 @@ panchi/
 └── visualizations/    # Animator2D, Animator3D and backends (matplotlib, manim)
 ```
 
+To see how one feature is wired from algorithm to release, read [Architecture](architecture.md).
+
 ### Naming Conventions
 - **Classes:** `PascalCase` (e.g., `Vector`, `Matrix`)
 - **Functions:** `snake_case` (e.g., `dot`, `cross`, `rotation_matrix_2d`)
