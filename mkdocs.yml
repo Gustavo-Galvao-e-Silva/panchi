@@ -65,6 +65,7 @@ nav:
     - Determinants: user-guide/determinants.md
     - Decompositions: user-guide/decompositions.md
     - Eigenvalues: user-guide/eigenvalues.md
+    - Markov Chains: user-guide/markov-chains.md
     - Solving Systems: user-guide/solving-systems.md
     - Visualizations: user-guide/visualizations.md
     - Rich Display: user-guide/rich-display.md
