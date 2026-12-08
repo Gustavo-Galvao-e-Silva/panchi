@@ -8,6 +8,7 @@ from panchi.algorithms.row_operations import (
     RowSwap,
 )
 from panchi.primitives.matrix import Matrix
+from panchi.utils.validation import _require_matrix
 
 
 def _find_first_non_zero_row(
@@ -231,6 +232,11 @@ def ref(matrix: Matrix, tolerance: float = 0.0) -> Reduction:
         the ordered list of row operations applied, the pivot positions as
         (row, col) tuples, and the form label 'REF'.
 
+    Raises
+    ------
+    TypeError
+        If matrix is not a Matrix. Wrap a list as Matrix([[...]]).
+
     Examples
     --------
     >>> m = Matrix([[1, 2, 3], [2, 5, 7], [0, 1, 2]])
@@ -244,6 +250,7 @@ def ref(matrix: Matrix, tolerance: float = 0.0) -> Reduction:
     >>> reduction.pivots
     [(0, 0), (1, 1), (2, 2)]
     """
+    _require_matrix(matrix)
     result = matrix.copy()
     operations = []
     pivots = []
@@ -288,6 +295,11 @@ def rref(matrix: Matrix, tolerance: float = 0.0) -> Reduction:
         the complete ordered list of row operations applied (including those
         from the initial REF step), the pivot positions as (row, col) tuples,
         and the form label 'RREF'.
+
+    Raises
+    ------
+    TypeError
+        If matrix is not a Matrix. Wrap a list as Matrix([[...]]).
 
     Examples
     --------
