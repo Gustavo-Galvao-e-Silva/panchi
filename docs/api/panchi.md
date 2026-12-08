@@ -8,6 +8,10 @@ It also exports the common algorithms, such as `pan.lu(A)`, `pan.qr(A)` and `pan
 import panchi as pan
 ```
 
+## Types
+
+::: panchi.Scalar
+
 ## Primitives
 
 ::: panchi.Vector
