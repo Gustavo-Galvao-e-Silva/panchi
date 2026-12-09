@@ -816,8 +816,8 @@ class Matrix:
         """
         Get the left identity matrix for this matrix.
 
-        Deprecated since 3.1.0. Use ``identity(A.rows)`` instead. Removed in
-        4.0.
+        !!! warning "Deprecated in 3.1.0, removed in 4.0"
+            Use ``identity(A.rows)`` instead.
 
         The left identity is a square matrix with the same number of rows
         as this matrix. For any matrix A, I_left × A = A.
@@ -844,8 +844,8 @@ class Matrix:
         """
         Get the right identity matrix for this matrix.
 
-        Deprecated since 3.1.0. Use ``identity(A.cols)`` instead. Removed in
-        4.0.
+        !!! warning "Deprecated in 3.1.0, removed in 4.0"
+            Use ``identity(A.cols)`` instead.
 
         The right identity is a square matrix with the same number of columns
         as this matrix. For any matrix A, A × I_right = A.
@@ -974,7 +974,8 @@ class Matrix:
         """
         Apply this matrix as a linear transformation to a vector.
 
-        Deprecated since 3.1.0. Use ``A @ v`` instead. Removed in 4.0.
+        !!! warning "Deprecated in 3.1.0, removed in 4.0"
+            Use ``A @ v`` instead.
 
         This is the fundamental purpose of a matrix: transforming vectors
         in space. Equivalent to matrix-vector multiplication.

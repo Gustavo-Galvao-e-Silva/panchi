@@ -53,9 +53,6 @@ from panchi.algorithms import gram_schmidt, vector_projection
 
 ::: panchi.algorithms.determinant
 
-!!! warning "Deprecated in 3.1.0, removed in 4.0"
-    Use `determinant`, or `determinant_by_reduction` for an exact result with steps.
-
 ::: panchi.algorithms.determinant_lu
 
 ## Determinants step by step

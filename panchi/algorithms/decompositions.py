@@ -178,7 +178,10 @@ def qr(matrix: Matrix) -> QRDecomposition:
 
 def qr_decomposition(matrix: Matrix) -> QRDecomposition:
     """
-    This method is deprecated. Use qr() instead.
+    Compute the QR decomposition of a matrix.
+
+    !!! warning "Deprecated, removed in 4.0"
+        Use ``qr`` instead.
     """
 
     warn_deprecated("qr_decomposition", "qr()")
