@@ -139,6 +139,11 @@ class _Animator:
         output_format: str | None = None,
     ) -> None:
         resolved_path = Path(save_path) if save_path else None
+        if resolved_path is not None and resolved_path.is_file():
+            raise ValueError(
+                f"save_path must be a directory, but {str(resolved_path)!r} is a "
+                f"file. Pass its folder, and name the output with name=."
+            )
         self._backend = _build_backend(
             backend,
             self._dims,

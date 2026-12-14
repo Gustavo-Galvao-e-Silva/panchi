@@ -19,6 +19,7 @@ from panchi.visualizations.backends.matplotlib_base import (
     SPAN_COLOR,
     TRANSFORM_COLORS,
     _calculate_axis_range,
+    _closes_figures_on_error,
     _InlineAnimation,
     _MatplotlibBackendBase,
     _resolve_colors,
@@ -92,6 +93,7 @@ def _add_vector_label(
 class _MatplotlibBackend2D(_MatplotlibBackendBase):
     """Matplotlib-based 2D visualization backend."""
 
+    @_closes_figures_on_error
     def plot_vectors(
         self,
         vectors: list[Vector],
@@ -122,6 +124,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
 
         self._finalize_figure(fig, name)
 
+    @_closes_figures_on_error
     def animate_addition(
         self,
         v1: Vector,
@@ -205,6 +208,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
 
         return self._run_animation(fig, animate_frame, frames, interval, name)
 
+    @_closes_figures_on_error
     def animate_scaling(
         self,
         vector: Vector,
@@ -255,6 +259,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
 
         return self._run_animation(fig, animate_frame, frames, interval, name)
 
+    @_closes_figures_on_error
     def animate_transform(
         self,
         matrix: Matrix,
@@ -358,6 +363,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
 
         return self._run_animation(fig, animate_frame, frames, interval, name)
 
+    @_closes_figures_on_error
     def animate_reduction(
         self,
         plan: ReductionPlan,
@@ -478,6 +484,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
 
         return self._run_animation(fig, animate_frame, total_frames, interval, name)
 
+    @_closes_figures_on_error
     def plot_span(
         self,
         spaces: list[VectorSpace],
