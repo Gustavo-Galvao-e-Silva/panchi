@@ -729,7 +729,8 @@ def solve(A: Matrix, b: Vector, tolerance: float = 0.0) -> Solution:
     Solution
         An object containing the original matrix and vector, the status
         ('unique', 'infinite', or 'inconsistent'), the solution vector
-        if unique, and the row operations applied.
+        if unique, and the row operations applied. Its ``reduction`` shows
+        the row reduction of [A | b] step by step.
 
     Raises
     ------
@@ -772,7 +773,7 @@ def solve(A: Matrix, b: Vector, tolerance: float = 0.0) -> Solution:
         applied_b = step.apply(applied_b)
 
     if _inconsistent_rows(matrix_rref, applied_b, tolerance):
-        return Solution(A, b, "inconsistent", None, steps)
+        return Solution(A, b, "inconsistent", None, steps, tolerance=tolerance)
 
     if matrix_rref.nullity > 0:
         n = A.cols
@@ -785,10 +786,12 @@ def solve(A: Matrix, b: Vector, tolerance: float = 0.0) -> Solution:
         particular = Vector(particular_components)
 
         null_space = VectorSpace(null_vectors)
-        return Solution(A, b, "infinite", None, steps, particular, null_space)
+        return Solution(
+            A, b, "infinite", None, steps, particular, null_space, tolerance
+        )
 
     pivot_row_indices = [
         row for row, _ in sorted(matrix_rref.pivots, key=lambda p: p[1])
     ]
     solution = Vector([applied_b[row] for row in pivot_row_indices])
-    return Solution(A, b, "unique", solution, steps)
+    return Solution(A, b, "unique", solution, steps, tolerance=tolerance)

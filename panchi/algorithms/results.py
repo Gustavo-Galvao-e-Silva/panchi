@@ -4,7 +4,7 @@ import math
 from typing import TYPE_CHECKING
 
 from panchi.algorithms.row_operations import RowOperation
-from panchi.primitives.factories import diagonal, vector_column_matrix
+from panchi.primitives.factories import augment, diagonal, vector_column_matrix
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 from panchi.symbolic.polynomial import _SUPERSCRIPTS
@@ -906,6 +906,8 @@ class Solution:
     null_space : VectorSpace or None
         A basis for the null space of A for infinite-solution systems.
         None for unique or inconsistent systems.
+    tolerance : float, optional
+        The tolerance the system was solved with, reused by ``reduction``.
 
     Examples
     --------
@@ -927,6 +929,7 @@ class Solution:
         steps: list[RowOperation],
         particular: Vector | None = None,
         null_space: VectorSpace | None = None,
+        tolerance: float = 0.0,
     ) -> None:
         self.original = original
         self.target = target
@@ -935,6 +938,41 @@ class Solution:
         self.steps = steps
         self.particular = particular
         self.null_space = null_space
+        self.tolerance = tolerance
+
+    @property
+    def reduction(self) -> Reduction:
+        """
+        The row reduction of the augmented matrix [A | b], step by step.
+
+        With exactly one solution, the last column ends as that solution. An
+        inconsistent system has a pivot in the last column, in a row
+        [0 ... 0 | 1] that reads 0 = 1. The pivots, rank and nullity describe
+        [A | b], which has one more column than A.
+
+        Returns
+        -------
+        Reduction
+            The walkthrough, ready to print or display in a notebook.
+
+        Raises
+        ------
+        ValueError
+            If A has no columns.
+        TypeError
+            If reducing the last column mixes floats with exact roots like √2.
+
+        Examples
+        --------
+        >>> A = exact_matrix([[1, 1], [1, 2]])
+        >>> solve(A, Vector([3, 5])).reduction
+        Reduction(form=RREF, shape=2×3, rank=2, nullity=1, pivots=[(0, 0), (1, 1)], steps=2)
+        [[1, 0, 1],
+         [0, 1, 2]]
+        """
+        from panchi.algorithms.reductions import rref
+
+        return rref(augment(self.original, self.target), self.tolerance)
 
     def __str__(self) -> str:
         """
