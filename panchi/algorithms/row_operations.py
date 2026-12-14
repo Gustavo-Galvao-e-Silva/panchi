@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from fractions import Fraction
 from typing import overload
 
 from panchi.primitives.factories import identity
@@ -560,7 +561,8 @@ class RowScale(RowOperation):
         Return the inverse of this row scale.
 
         The inverse scales the same row by 1 / scalar, which restores
-        the original values.
+        the original values. An int scalar inverts to an exact Fraction, so
+        undoing a step on a matrix with exact entries is exact too.
 
         Returns
         -------
@@ -571,8 +573,10 @@ class RowScale(RowOperation):
         --------
         >>> op = RowScale(1, 3)
         >>> op.inverse()
-        RowScale(row=1, scalar=0.3333333333333333)
+        RowScale(row=1, scalar=1/3)
         """
+        if isinstance(self.scalar, int):
+            return RowScale(self.row, Fraction(1, self.scalar))
         return RowScale(self.row, 1 / self.scalar)
 
     def __str__(self) -> str:
