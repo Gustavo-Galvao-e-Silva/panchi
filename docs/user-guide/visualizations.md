@@ -411,7 +411,7 @@ The vector stretches, shrinks, or flips in R³ exactly as in the 2D case. Option
 animator.animate_transform(Matrix([[1, -1, 0], [1, 1, 0], [0, 0, 1]]))
 ```
 
-The 3D analogue: each vector slides from `v` to `matrix @ v`, with the matrix shown as an overlay. By default the three standard basis vectors are transformed (their images are the columns of the matrix). Pass `vectors` to transform your own instead:
+The 3D analogue: each vector slides from `v` to `matrix @ v`, with the matrix shown as an overlay. Only the vectors are drawn; there is no deforming grid as in 2D. By default the three standard basis vectors are transformed (their images are the columns of the matrix). Pass `vectors` to transform your own instead:
 
 ```python
 animator.animate_transform(
@@ -423,7 +423,7 @@ animator.animate_transform(
 Only **3x3** matrices are supported — a `ValueError` is raised for other shapes. Options: `vectors`, `frames`, `interval`, `name`, `colors` (one per transformed vector, cycling if fewer are supplied), and `show_matrix`. `show_labels` is accepted too, but has no effect because 3D tips are never labelled.
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/transform_3d.gif" alt="Example output: the unit cube morphing under a 3x3 matrix">
+  <img src="../../assets/viz/transform_3d.gif" alt="Example output: the three standard basis vectors sliding to the columns of a 3x3 matrix">
   <figcaption>Example output — a rotation about the z-axis.</figcaption>
 </figure>
 
