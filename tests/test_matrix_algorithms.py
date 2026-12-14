@@ -1,8 +1,11 @@
+from fractions import Fraction
+
 import pytest
 
 from panchi import basis, inverse, null_space, orthogonal_complement, solve, span
 from panchi.algorithms import RowAdd, RowScale, RowSwap, ref, rref
 from panchi.primitives import Matrix, Vector, exact_matrix, exact_vector, identity
+from panchi.symbolic import sqrt
 
 # ==================== ROW SWAP TESTS ====================
 
@@ -259,7 +262,37 @@ class TestRowScaleInverse:
     def test_inverse_has_reciprocal_scalar(self):
         inv = RowScale(1, 3).inverse()
         assert inv.row == 1
-        assert abs(inv.scalar - (1 / 3)) < 1e-10
+        assert inv.scalar == Fraction(1, 3)
+
+    @pytest.mark.parametrize(
+        ("scalar", "expected"),
+        [
+            (2, Fraction(1, 2)),
+            (-3, Fraction(-1, 3)),
+            (1, Fraction(1)),
+            (Fraction(2, 5), Fraction(5, 2)),
+        ],
+    )
+    def test_inverse_of_exact_scalar_is_a_fraction(self, scalar, expected):
+        inv = RowScale(0, scalar).inverse()
+        assert isinstance(inv.scalar, Fraction)
+        assert inv.scalar == expected
+
+    def test_inverse_of_quadratic_scalar_stays_exact(self):
+        assert RowScale(0, sqrt(2)).inverse().scalar == sqrt(2) / 2
+
+    def test_inverse_of_float_scalar_stays_a_float(self):
+        inv = RowScale(0, 4.0).inverse()
+        assert isinstance(inv.scalar, float)
+        assert inv.scalar == 0.25
+
+    def test_inverse_twice_returns_the_original_scalar(self):
+        assert RowScale(0, 49).inverse().inverse().scalar == 49
+
+    def test_inverse_undoes_scale_without_rounding(self):
+        m = Matrix([[1, 2], [3, 4]])
+        op = RowScale(0, 49)
+        assert op.inverse().apply(op.apply(m)) == m
 
     def test_inverse_undoes_scale(self):
         m = Matrix([[1, 2], [3, 4]])

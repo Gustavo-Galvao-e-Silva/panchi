@@ -78,6 +78,12 @@ inv = op.inverse()
 assert inv.apply(op.apply(m)) == m
 ```
 
+Scaling by an `int` inverts to an exact `Fraction`, so undoing a step on a matrix with exact entries is exact too:
+
+```python
+RowScale(0, 3).inverse().scalar  # Fraction(1, 3)
+```
+
 Inverses are used internally when building the L matrix in LU decomposition.
 
 ## String representation
