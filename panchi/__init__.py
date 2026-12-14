@@ -24,6 +24,7 @@ from panchi.algorithms.matrix_operations import (
     nullity,
     rank,
     solve,
+    standard_matrix,
 )
 from panchi.algorithms.results import JacobiRotation, JacobiSweep, SVDResult
 from panchi.algorithms.vector_operations import (
@@ -105,6 +106,7 @@ __all__ = [
     "null_space",
     "inverse",
     "solve",
+    "standard_matrix",
     "determinant",
     "determinant_lu",
     "determinant_by_reduction",
