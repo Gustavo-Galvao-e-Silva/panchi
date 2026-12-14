@@ -6,6 +6,7 @@ from typing import overload
 from panchi.primitives.factories import identity
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
+from panchi.utils.display import row_label
 from panchi.utils.latex import scalar_to_latex
 from panchi.utils.types import SCALAR_TYPES, Scalar
 
@@ -179,6 +180,8 @@ class RowOperation(ABC):
         """
         Return the standard row operation notation for this operation.
 
+        Rows are numbered from 0 unless ``panchi.set_display`` says otherwise.
+
         Returns
         -------
         str
@@ -203,7 +206,7 @@ class RowOperation(ABC):
     @abstractmethod
     def _latex(self) -> str:
         """
-        Return the standard row operation notation as LaTeX (0-based rows).
+        Return the standard row operation notation as LaTeX.
 
         Returns
         -------
@@ -448,13 +451,14 @@ class RowSwap(RowOperation):
         return RowSwap(self.a, self.b)
 
     def __str__(self) -> str:
-        return f"R{self.a} <-> R{self.b}"
+        return f"R{row_label(self.a)} <-> R{row_label(self.b)}"
 
     def __repr__(self) -> str:
         return f"RowSwap(row_a={self.a}, row_b={self.b})"
 
     def _latex(self) -> str:
-        return f"R_{{{self.a}}} \\leftrightarrow R_{{{self.b}}}"
+        a, b = row_label(self.a), row_label(self.b)
+        return f"R_{{{a}}} \\leftrightarrow R_{{{b}}}"
 
 
 class RowScale(RowOperation):
@@ -576,15 +580,15 @@ class RowScale(RowOperation):
         return RowScale(self.row, 1 / self.scalar)
 
     def __str__(self) -> str:
-        return f"R{self.row} -> {self.scalar} * R{self.row}"
+        row = row_label(self.row)
+        return f"R{row} -> {self.scalar} * R{row}"
 
     def __repr__(self) -> str:
         return f"RowScale(row={self.row}, scalar={self.scalar})"
 
     def _latex(self) -> str:
-        return (
-            f"R_{{{self.row}}} \\to {scalar_to_latex(self.scalar)}\\,R_{{{self.row}}}"
-        )
+        row = row_label(self.row)
+        return f"R_{{{row}}} \\to {scalar_to_latex(self.scalar)}\\,R_{{{row}}}"
 
 
 class RowAdd(RowOperation):
@@ -716,7 +720,8 @@ class RowAdd(RowOperation):
         return RowAdd(self.target, self.source, -self.scalar)
 
     def __str__(self) -> str:
-        return f"R{self.target} -> R{self.target} + ({self.scalar}) * R{self.source}"
+        target, source = row_label(self.target), row_label(self.source)
+        return f"R{target} -> R{target} + ({self.scalar}) * R{source}"
 
     def __repr__(self) -> str:
         return (
@@ -724,7 +729,8 @@ class RowAdd(RowOperation):
         )
 
     def _latex(self) -> str:
+        target, source = row_label(self.target), row_label(self.source)
         return (
-            f"R_{{{self.target}}} \\to R_{{{self.target}}} "
-            f"+ ({scalar_to_latex(self.scalar)})\\,R_{{{self.source}}}"
+            f"R_{{{target}}} \\to R_{{{target}}} "
+            f"+ ({scalar_to_latex(self.scalar)})\\,R_{{{source}}}"
         )
