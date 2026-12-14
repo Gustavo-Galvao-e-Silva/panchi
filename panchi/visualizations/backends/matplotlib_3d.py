@@ -26,6 +26,7 @@ from panchi.visualizations.backends.matplotlib_base import (
     SPAN_COLOR,
     TRANSFORM_COLORS_3D,
     _calculate_axis_range,
+    _closes_figures_on_error,
     _InlineAnimation,
     _MatplotlibBackendBase,
     _resolve_colors,
@@ -109,6 +110,7 @@ def _draw_labeled_arrow_3d(
 class _MatplotlibBackend3D(_MatplotlibBackendBase):
     """Matplotlib-based 3D visualization backend."""
 
+    @_closes_figures_on_error
     def plot_vectors(
         self,
         vectors: list[Vector],
@@ -133,6 +135,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
 
         self._finalize_figure(fig, name)
 
+    @_closes_figures_on_error
     def animate_addition(
         self,
         v1: Vector,
@@ -237,6 +240,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
             fig, animate_frame, frames, interval, name, blit=False
         )
 
+    @_closes_figures_on_error
     def animate_scaling(
         self,
         vector: Vector,
@@ -287,6 +291,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
             fig, animate_frame, frames, interval, name, blit=False
         )
 
+    @_closes_figures_on_error
     def animate_transform(
         self,
         matrix: Matrix,
@@ -355,6 +360,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
             fig, animate_frame, frames, interval, name, blit=False
         )
 
+    @_closes_figures_on_error
     def animate_reduction(
         self,
         plan: ReductionPlan,
@@ -442,6 +448,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
             fig, animate_frame, total_frames, interval, name, blit=False
         )
 
+    @_closes_figures_on_error
     def plot_span(
         self,
         spaces: list[VectorSpace],
