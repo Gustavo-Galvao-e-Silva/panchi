@@ -675,6 +675,99 @@ def is_symmetric(matrix: Matrix) -> bool:
     return matrix.is_square and matrix == matrix.transpose()
 
 
+def _require_transformation_matrix(matrix: Matrix) -> None:
+    """Check that matrix is a non-empty Matrix, so x ↦ matrix @ x is defined."""
+    if not isinstance(matrix, Matrix):
+        raise TypeError(
+            f"Expected a Matrix, but got {type(matrix).__name__}. "
+            f"Wrap the rows as Matrix([[1, 2], [3, 4]])."
+        )
+    _require_non_empty_matrix(matrix)
+
+
+def is_one_to_one(matrix: Matrix) -> bool:
+    """
+    Return True if the transformation x ↦ matrix @ x is one-to-one.
+
+    A transformation is one-to-one when different inputs always have different
+    outputs. That holds exactly when the matrix has a pivot in every column,
+    so that ``matrix @ x == 0`` only for x = 0.
+    Like ``rank``, this divides int entries as floats, so use ``exact_matrix``
+    when rounding could hide a zero pivot.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The matrix of the transformation. An m×n matrix maps R^n to R^m.
+
+    Returns
+    -------
+    bool
+        True if ``rank(matrix) == matrix.cols``, False otherwise.
+
+    Raises
+    ------
+    TypeError
+        If matrix is not a Matrix instance.
+    ValueError
+        If matrix has no rows or no columns.
+
+    Examples
+    --------
+    >>> is_one_to_one(Matrix([[1, 0], [0, 1], [1, 1]]))
+    True
+
+    Projecting R³ onto the xy-plane sends every point of a vertical line to
+    the same place:
+
+    >>> is_one_to_one(Matrix([[1, 0, 0], [0, 1, 0]]))
+    False
+    """
+    _require_transformation_matrix(matrix)
+    return rank(matrix) == matrix.cols
+
+
+def is_onto(matrix: Matrix) -> bool:
+    """
+    Return True if the transformation x ↦ matrix @ x is onto.
+
+    A transformation from R^n to R^m is onto when every vector in R^m is the
+    output of some input. That holds exactly when the matrix has a pivot in
+    every row, so that ``matrix @ x == b`` has a solution for every b.
+    Like ``rank``, this divides int entries as floats, so use ``exact_matrix``
+    when rounding could hide a zero pivot.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The matrix of the transformation. An m×n matrix maps R^n to R^m.
+
+    Returns
+    -------
+    bool
+        True if ``rank(matrix) == matrix.rows``, False otherwise.
+
+    Raises
+    ------
+    TypeError
+        If matrix is not a Matrix instance.
+    ValueError
+        If matrix has no rows or no columns.
+
+    Examples
+    --------
+    >>> is_onto(Matrix([[1, 0, 0], [0, 1, 0]]))
+    True
+
+    Two columns can span at most a plane in R³:
+
+    >>> is_onto(Matrix([[1, 0], [0, 1], [1, 1]]))
+    False
+    """
+    _require_transformation_matrix(matrix)
+    return rank(matrix) == matrix.rows
+
+
 def _null_space_basis(reduction: Reduction) -> list[Vector]:
     """
     Extract a parametric basis for the null space from an RREF reduction.
