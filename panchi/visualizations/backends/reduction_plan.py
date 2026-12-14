@@ -5,8 +5,10 @@ the elementary matrix of one step, the columns of the matrix after the step
 are ``E`` applied to the columns before it. So a reduction of an ``m x n``
 matrix is a sequence of linear maps on R^m acting on ``n`` column vectors.
 
-This module turns a ``Reduction`` into plain floats so the drawing backends
-never need to know about row operations, fractions, or panchi matrices.
+This module multiplies those maps in the reduction's own number type, so exact
+input stays exact, and converts to floats at the end. The drawing backends
+receive float ``Matrix`` and ``Vector`` objects and never need to know about
+row operations or fractions.
 """
 
 from __future__ import annotations
@@ -15,47 +17,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from panchi.algorithms.results import Reduction
-
-FloatMatrix = list[list[float]]
-FloatPoint = tuple[float, ...]
-
-
-def _to_float(value: object) -> float:
-    """Return ``value`` as a float, or explain why it cannot be drawn."""
-    try:
-        return float(value)  # type: ignore[arg-type]
-    except TypeError:
-        raise TypeError(
-            f"Cannot animate a reduction containing {value!r}: "
-            f"visualizations need real entries."
-        ) from None
-
-
-def _identity(n: int) -> FloatMatrix:
-    return [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
-
-
-def _matmul(left: FloatMatrix, right: FloatMatrix) -> FloatMatrix:
-    n = len(left)
-    inner = len(right)
-    cols = len(right[0])
-    result: FloatMatrix = []
-    for i in range(n):
-        row: list[float] = []
-        for j in range(cols):
-            total = 0.0
-            for k in range(inner):
-                total += left[i][k] * right[k][j]
-            row.append(total)
-        result.append(row)
-    return result
-
-
-def _apply(matrix: FloatMatrix, point: FloatPoint) -> FloatPoint:
-    n = len(matrix)
-    return tuple(
-        sum(matrix[i][k] * point[k] for k in range(len(point))) for i in range(n)
-    )
+from panchi.primitives.factories import identity, vector_column_matrix
+from panchi.primitives.matrix import Matrix
+from panchi.primitives.vector import Vector
+from panchi.visualizations.backends.geometry import _to_float_matrix, _to_float_vector
 
 
 @dataclass(frozen=True)
@@ -66,18 +31,18 @@ class ReductionStage:
     ----------
     label : str
         The operation in standard notation, e.g. ``R1 -> R1 + (-3) * R0``.
-    step_matrix : list[list[float]]
+    step_matrix : Matrix
         The elementary matrix E of this single operation.
-    cumulative : list[list[float]]
+    cumulative : Matrix
         The product of every elementary matrix up to and including this one.
-    columns : list[tuple[float, ...]]
+    columns : list[Vector]
         The columns of the matrix after this operation.
     """
 
     label: str
-    step_matrix: FloatMatrix
-    cumulative: FloatMatrix
-    columns: list[FloatPoint]
+    step_matrix: Matrix
+    cumulative: Matrix
+    columns: list[Vector]
 
 
 @dataclass(frozen=True)
@@ -86,18 +51,18 @@ class ReductionFrame:
 
     Attributes
     ----------
-    transform : list[list[float]]
+    transform : Matrix
         The total transformation applied to the space on this frame.
-    matrix : list[list[float]]
-        The matrix (as rows) to show on screen.
+    matrix : Matrix
+        The matrix to show on screen.
     caption : str
         The text describing the current step.
     finished : bool
         True once the last row operation has completed.
     """
 
-    transform: FloatMatrix
-    matrix: FloatMatrix
+    transform: Matrix
+    matrix: Matrix
     caption: str
     finished: bool
 
@@ -110,7 +75,7 @@ class ReductionPlan:
     ----------
     dims : int
         Number of rows of the matrix, so columns live in R^dims.
-    start_columns : list[tuple[float, ...]]
+    start_columns : list[Vector]
         The columns of the original matrix.
     stages : list[ReductionStage]
         One stage per row operation, in order. Empty if the matrix was
@@ -124,30 +89,29 @@ class ReductionPlan:
     """
 
     dims: int
-    start_columns: list[FloatPoint]
+    start_columns: list[Vector]
     stages: list[ReductionStage]
     pivot_columns: list[int]
     rank: int
     form: str
 
-    def columns_after(self, stage_index: int) -> list[FloatPoint]:
+    def columns_after(self, stage_index: int) -> list[Vector]:
         """Columns after ``stage_index`` operations; ``-1`` is the original."""
         if stage_index < 0:
             return self.start_columns
         return self.stages[stage_index].columns
 
-    def cumulative_after(self, stage_index: int) -> FloatMatrix:
+    def cumulative_after(self, stage_index: int) -> Matrix:
         """Product of the first ``stage_index + 1`` elementary matrices."""
         if stage_index < 0:
-            return _identity(self.dims)
+            return identity(self.dims)
         return self.stages[stage_index].cumulative
 
-    def matrix_after(self, stage_index: int) -> FloatMatrix:
-        """The matrix (as rows) after ``stage_index`` operations."""
-        columns = self.columns_after(stage_index)
-        return [[column[i] for column in columns] for i in range(self.dims)]
+    def matrix_after(self, stage_index: int) -> Matrix:
+        """The matrix after ``stage_index`` operations."""
+        return vector_column_matrix(self.columns_after(stage_index))
 
-    def transform_at(self, stage_index: int, progress: float) -> FloatMatrix:
+    def transform_at(self, stage_index: int, progress: float) -> Matrix:
         """The total transformation part-way through one row operation.
 
         Blends the identity into this step's elementary matrix E with
@@ -155,16 +119,9 @@ class ReductionPlan:
         earlier step. ``progress`` 0 gives the state before the step and 1
         the state after it.
         """
-        identity = _identity(self.dims)
         step = self.stages[stage_index].step_matrix
-        blended = [
-            [
-                (1.0 - progress) * identity[i][j] + progress * step[i][j]
-                for j in range(self.dims)
-            ]
-            for i in range(self.dims)
-        ]
-        return _matmul(blended, self.cumulative_after(stage_index - 1))
+        blended = (1 - progress) * identity(self.dims) + progress * step
+        return blended @ self.cumulative_after(stage_index - 1)
 
     def frames_per_stage(self, frames: int) -> int:
         """Frames for one row operation plus the pause that follows it."""
@@ -238,8 +195,16 @@ class ReductionPlan:
         return max(values)
 
 
+def _cumulative_products(matrices: list[Matrix]) -> list[Matrix]:
+    """Return [E1, E2 @ E1, E3 @ E2 @ E1, ...] for matrices E1, E2, E3, ..."""
+    products: list[Matrix] = []
+    for matrix in matrices:
+        products.append(matrix @ products[-1] if products else matrix)
+    return products
+
+
 def build_reduction_plan(reduction: Reduction) -> ReductionPlan:
-    """Convert a ``Reduction`` into a ``ReductionPlan`` of plain floats.
+    """Convert a ``Reduction`` into a ``ReductionPlan`` of float matrices.
 
     Parameters
     ----------
@@ -265,31 +230,34 @@ def build_reduction_plan(reduction: Reduction) -> ReductionPlan:
     original = reduction.original
     n = original.rows
 
-    start_columns: list[FloatPoint] = [
-        tuple(_to_float(original[i, j]) for i in range(n)) for j in range(original.cols)
-    ]
+    columns = original.col_vectors
+    elementary_matrices = [step.elementary_matrix(n) for step in reduction.steps]
 
-    cumulative = _identity(n)
-    stages: list[ReductionStage] = []
-    for step in reduction.steps:
-        elementary = step.elementary_matrix(n)
-        step_matrix = [
-            [_to_float(elementary[i, j]) for j in range(n)] for i in range(n)
-        ]
-        cumulative = _matmul(step_matrix, cumulative)
-        columns = [_apply(cumulative, column) for column in start_columns]
-        stages.append(
-            ReductionStage(
-                label=str(step),
-                step_matrix=step_matrix,
-                cumulative=cumulative,
-                columns=columns,
-            )
+    try:
+        products = _cumulative_products(elementary_matrices)
+        stage_columns = [[E @ column for column in columns] for E in products]
+    except (TypeError, ValueError):
+        # A QuadraticNumber can't be combined with a float or with another root,
+        # so these reductions have no exact product and use floats throughout.
+        products = _cumulative_products(
+            [_to_float_matrix(E) for E in elementary_matrices]
         )
+        columns = [_to_float_vector(column) for column in columns]
+        stage_columns = [[E @ column for column in columns] for E in products]
+
+    stages = [
+        ReductionStage(
+            label=str(step),
+            step_matrix=_to_float_matrix(elementary_matrices[k]),
+            cumulative=_to_float_matrix(products[k]),
+            columns=[_to_float_vector(column) for column in stage_columns[k]],
+        )
+        for k, step in enumerate(reduction.steps)
+    ]
 
     return ReductionPlan(
         dims=n,
-        start_columns=start_columns,
+        start_columns=[_to_float_vector(column) for column in columns],
         stages=stages,
         pivot_columns=[column for _, column in reduction.pivots],
         rank=reduction.rank,

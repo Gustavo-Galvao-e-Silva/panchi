@@ -1,11 +1,12 @@
-"""Backend-agnostic 3D geometry helpers shared by the matplotlib and manim
-3D backends."""
+"""Backend-agnostic helpers: float conversion for drawing, and the 3D geometry
+shared by the matplotlib and manim 3D backends."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from math import asin, atan2, cos, degrees, radians, sin
 
+from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 
 Point = Sequence[float]
@@ -24,6 +25,26 @@ CUBE_EDGES = [
 def apply_3x3(m, p):
     """Apply a 3x3 matrix (list of rows) to a 3-point, returning a tuple."""
     return tuple(sum(m[i][k] * p[k] for k in range(3)) for i in range(3))
+
+
+def _to_float_vector(vector: Vector) -> Vector:
+    """Return a float copy of ``vector`` for drawing."""
+    try:
+        return Vector([float(x) for x in vector.data])
+    except TypeError:
+        raise TypeError(
+            f"Cannot plot {vector}: visualizations need real components."
+        ) from None
+
+
+def _to_float_matrix(matrix: Matrix) -> Matrix:
+    """Return a float copy of ``matrix`` for drawing."""
+    try:
+        return Matrix([[float(x) for x in row] for row in matrix.data])
+    except TypeError:
+        raise TypeError(
+            f"Cannot plot {matrix}: visualizations need real entries."
+        ) from None
 
 
 def coordinates(vector: Vector) -> list[float]:
