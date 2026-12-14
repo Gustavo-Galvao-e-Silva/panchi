@@ -35,6 +35,11 @@ def basis(space: VectorSpace) -> list[Vector]:
         A list of vectors from the original spanning set that form a basis.
         The order follows the original input order.
 
+    Raises
+    ------
+    AttributeError
+        If space is not a VectorSpace, for example a plain list of vectors.
+
     Examples
     --------
     >>> v1 = Vector([1, 2, 3])
@@ -258,6 +263,13 @@ def column_space(matrix: Matrix) -> VectorSpace:
     VectorSpace
         The span of the matrix's columns.
 
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
+    ValueError
+        If matrix is empty (has no rows or no columns).
+
     Examples
     --------
     >>> A = Matrix([[1, 2], [3, 6]])
@@ -283,6 +295,13 @@ def row_space(matrix: Matrix) -> VectorSpace:
     -------
     VectorSpace
         The span of the matrix's rows.
+
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
+    ValueError
+        If matrix is empty (has no rows or no columns).
 
     Examples
     --------
@@ -311,6 +330,13 @@ def null_space(matrix: Matrix) -> VectorSpace:
     -------
     VectorSpace
         The kernel of the matrix. ``rank(null_space(A)) == nullity(A)``.
+
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
+    ValueError
+        If matrix is empty (has no rows or no columns).
 
     Examples
     --------

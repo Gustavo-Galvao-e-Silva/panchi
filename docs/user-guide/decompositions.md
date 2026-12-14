@@ -4,7 +4,7 @@ A matrix decomposition factors a matrix into simpler pieces that reveal its stru
 
 ## LU Decomposition
 
-LU decomposition factors a square matrix A into a lower triangular matrix L and an upper triangular matrix U. Elimination can land on a zero pivot, so panchi swaps rows when it has to, which introduces a permutation matrix P:
+LU decomposition factors a matrix A into a square lower triangular matrix L and an upper triangular matrix U. A itself doesn't have to be square. Elimination can land on a zero pivot, so panchi swaps rows when it has to, which introduces a permutation matrix P:
 
 $$P A = L U$$
 
