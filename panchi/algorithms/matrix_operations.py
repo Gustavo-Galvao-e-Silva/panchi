@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 from panchi.algorithms.decompositions import lu
 from panchi.algorithms.reductions import ref, rref
 from panchi.algorithms.results import (
@@ -10,7 +12,7 @@ from panchi.algorithms.results import (
     Solution,
 )
 from panchi.algorithms.row_operations import RowOperation, RowSwap
-from panchi.primitives.factories import identity
+from panchi.primitives.factories import identity, vector_column_matrix
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
@@ -556,6 +558,87 @@ def cramer(A: Matrix, b: Vector) -> CramerResult:
     replaced_determinants = [determinant(m) for m in replaced]
     solution = Vector([value / det for value in replaced_determinants])
     return CramerResult(A, b, det, replaced, replaced_determinants, solution)
+
+
+def _require_vectors(vectors: list[Vector], name: str) -> None:
+    """Check that vectors is a non-empty list of Vector objects."""
+    if not isinstance(vectors, list):
+        raise TypeError(
+            f"{name} must be a list of vectors. Got {type(vectors).__name__}."
+        )
+    if not vectors:
+        raise ValueError(f"{name} must contain at least one vector.")
+    for vector in vectors:
+        if not isinstance(vector, Vector):
+            raise TypeError(
+                f"{name} must contain only Vector objects. "
+                f"Found {type(vector).__name__}."
+            )
+
+
+def standard_matrix(sources: list[Vector], destinations: list[Vector]) -> Matrix:
+    """
+    Find the matrix of the linear transformation T from where it sends a basis.
+
+    A linear transformation T from R^n to R^m is fixed by its values on any
+    basis of R^n: if T(sources[i]) == destinations[i], exactly one matrix A
+    satisfies A @ sources[i] == destinations[i] for every i. For the standard
+    basis e_1, ..., e_n, the columns of A are the destinations themselves.
+
+    Writing the sources as the columns of S and the destinations as the
+    columns of D, the conditions read A @ S == D, so A = D @ S⁻¹.
+
+    Parameters
+    ----------
+    sources : list[Vector]
+        The input vectors. They must form a basis of R^n: n independent
+        vectors with n components each.
+    destinations : list[Vector]
+        Where T sends each source, in the same order. They can be any vectors
+        that share one dimension m.
+
+    Returns
+    -------
+    Matrix
+        The m×n matrix A with A @ sources[i] == destinations[i].
+
+    Raises
+    ------
+    TypeError
+        If sources or destinations is not a list of Vector objects.
+    ValueError
+        If either list is empty or mixes dimensions, the lists have different
+        lengths, or sources is not a basis of R^n.
+
+    Examples
+    --------
+    >>> sources = [Vector([1, 1]), Vector([1, -1])]
+    >>> A = standard_matrix(sources, [Vector([3, 0]), Vector([1, 2])])
+    >>> print(A)
+    [[2, 1],
+     [1, -1]]
+    >>> A @ sources[0] == Vector([3, 0])
+    True
+    """
+    _require_vectors(sources, "sources")
+    _require_vectors(destinations, "destinations")
+    if len(sources) != len(destinations):
+        raise ValueError(
+            f"Each source needs exactly one destination. "
+            f"Got {len(sources)} sources and {len(destinations)} destinations."
+        )
+
+    # Multiplying by Fraction(1) turns int entries into exact Fractions.
+    source_matrix = Fraction(1) * vector_column_matrix(sources)
+    n = source_matrix.rows
+    if len(sources) != n or rank(source_matrix) != n:
+        raise ValueError(
+            f"sources must be a basis of R^{n}: {n} linearly independent vectors "
+            f"with {n} components each. Got {len(sources)} vectors with rank "
+            f"{rank(source_matrix)}."
+        )
+
+    return vector_column_matrix(destinations) @ inverse(source_matrix).inverse
 
 
 def rank(obj: Matrix | VectorSpace) -> int:

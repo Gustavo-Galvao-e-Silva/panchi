@@ -25,6 +25,7 @@ from panchi.algorithms.matrix_operations import (
     nullity,
     rank,
     solve,
+    standard_matrix,
 )
 from panchi.algorithms.reductions import Reduction, ref, rref
 from panchi.algorithms.results import (
@@ -88,6 +89,7 @@ __all__ = [
     "EigenResult",
     "inverse",
     "solve",
+    "standard_matrix",
     "determinant",
     "determinant_lu",
     "determinant_by_reduction",
