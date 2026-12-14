@@ -579,6 +579,11 @@ def rank(obj: Matrix | VectorSpace) -> int:
     int
         The number of linearly independent rows/vectors.
 
+    Raises
+    ------
+    AttributeError
+        If obj is neither a Matrix nor a VectorSpace.
+
     Examples
     --------
     >>> rank(Matrix([[1, 2], [2, 4]]))
@@ -610,6 +615,11 @@ def nullity(matrix: Matrix) -> int:
     int
         The dimension of the null space (number of free columns).
 
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
+
     Examples
     --------
     >>> nullity(Matrix([[1, 2, 3], [4, 5, 6]]))
@@ -638,6 +648,11 @@ def is_invertible(matrix: Matrix) -> bool:
         True if the matrix is non-empty, square, and full rank, False
         otherwise.
 
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
+
     Examples
     --------
     >>> is_invertible(Matrix([[1, 2], [3, 4]]))
@@ -664,6 +679,11 @@ def is_symmetric(matrix: Matrix) -> bool:
     -------
     bool
         True if the matrix is square and equal to its transpose.
+
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
 
     Examples
     --------
