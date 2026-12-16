@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 from panchi.algorithms.decompositions import lu
 from panchi.algorithms.reductions import ref, rref
 from panchi.algorithms.results import (
@@ -10,6 +12,7 @@ from panchi.algorithms.results import (
     Solution,
 )
 from panchi.algorithms.row_operations import RowOperation, RowSwap
+from panchi.algorithms.vector_operations import _check_tolerance
 from panchi.primitives.factories import identity
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -673,6 +676,68 @@ def is_symmetric(matrix: Matrix) -> bool:
     False
     """
     return matrix.is_square and matrix == matrix.transpose()
+
+
+def is_orthogonal_matrix(matrix: Matrix, tolerance: int | float | Fraction = 0) -> bool:
+    """
+    Return True if the matrix is square and its transpose is its inverse.
+
+    A square matrix ``U`` is orthogonal when ``Uᵀ U = I``, which says its
+    columns form an orthonormal set. Rotations and reflections are the
+    classic examples. Only square matrices are called orthogonal: a tall
+    matrix with orthonormal columns also satisfies ``Uᵀ U = I`` but is not
+    invertible, so this returns False for any non-square matrix, as
+    ``is_symmetric`` does.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The matrix to test.
+    tolerance : int, float or Fraction, optional
+        How far each entry of ``Uᵀ U`` may be from the matching entry of the
+        identity and still count as equal. The default of 0 compares exactly.
+        Use a small value such as ``1e-9`` for float matrices, for example a
+        ``rotation_matrix_2d``.
+
+    Returns
+    -------
+    bool
+        True if the matrix is square and every entry of ``Uᵀ U - I`` is
+        within ``tolerance`` of zero.
+
+    Raises
+    ------
+    TypeError
+        If ``matrix`` is not a Matrix, or ``tolerance`` is not a number.
+    ValueError
+        If ``tolerance`` is negative.
+
+    See Also
+    --------
+    is_orthonormal_set : The same test for a list of vectors.
+    is_symmetric : Checks ``A == Aᵀ`` instead.
+
+    Examples
+    --------
+    >>> is_orthogonal_matrix(Matrix([[0, 1], [1, 0]]))
+    True
+    >>> is_orthogonal_matrix(Matrix([[1, 1], [0, 1]]))
+    False
+    >>> is_orthogonal_matrix(Matrix([[0.6, -0.8], [0.8, 0.6]]), tolerance=1e-9)
+    True
+    """
+    if not isinstance(matrix, Matrix):
+        raise TypeError(f"matrix must be a Matrix. Got {type(matrix).__name__}.")
+    _check_tolerance(tolerance)
+    if not matrix.is_square:
+        return False
+    product = (matrix.T @ matrix).to_list()
+    for i in range(matrix.rows):
+        for j in range(matrix.cols):
+            expected = 1 if i == j else 0
+            if abs(product[i][j] - expected) > tolerance:
+                return False
+    return True
 
 
 def _null_space_basis(reduction: Reduction) -> list[Vector]:
