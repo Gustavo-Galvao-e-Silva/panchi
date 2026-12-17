@@ -1,7 +1,9 @@
 import pytest
 
-from panchi import Matrix
+from panchi import Matrix, Vector, exact_matrix, identity, inverse
 from panchi.algorithms import ref, rref
+from panchi.symbolic import sqrt
+from panchi.visualizations.backends.geometry import _to_float_matrix, _to_float_vector
 from panchi.visualizations.backends.reduction_plan import build_reduction_plan
 
 MATRICES = {
@@ -13,13 +15,6 @@ MATRICES = {
     "3x4 augmented": [[2, 1, 1, 5], [4, 3, 3, 9], [8, 7, 9, 1]],
     "fractions": [["1/2", "1/3"], ["1/4", "1/5"]],
 }
-
-
-def _columns(matrix):
-    return [
-        tuple(float(matrix[i][j]) for i in range(matrix.rows))
-        for j in range(matrix.cols)
-    ]
 
 
 def _close(left, right):
@@ -38,14 +33,14 @@ class TestBuildReductionPlan:
         assert len(plan.stages) == len(reduction.steps)
         for stage, step in zip(plan.stages, reduction.steps, strict=True):
             current = step.apply(current)
-            assert _close(stage.columns, _columns(current))
+            assert _close(stage.columns, current.col_vectors)
 
     @pytest.mark.parametrize("rows", MATRICES.values(), ids=MATRICES.keys())
     def test_last_stage_is_the_result(self, rows):
         reduction = rref(Matrix(rows))
         plan = build_reduction_plan(reduction)
         assert _close(
-            plan.columns_after(len(plan.stages) - 1), _columns(reduction.result)
+            plan.columns_after(len(plan.stages) - 1), reduction.result.col_vectors
         )
 
     def test_works_for_ref(self):
@@ -53,7 +48,7 @@ class TestBuildReductionPlan:
         plan = build_reduction_plan(reduction)
         assert plan.form == "REF"
         assert _close(
-            plan.columns_after(len(plan.stages) - 1), _columns(reduction.result)
+            plan.columns_after(len(plan.stages) - 1), reduction.result.col_vectors
         )
 
     def test_pivot_columns_land_on_standard_basis_in_rref(self):
@@ -82,6 +77,41 @@ class TestBuildReductionPlan:
         plan = build_reduction_plan(rref(Matrix([[1, 0], [0, 1]])))
         assert plan.stages == []
         assert plan.max_extent() >= 1.0
+
+    def test_plan_holds_float_matrices_and_vectors(self):
+        plan = build_reduction_plan(rref(exact_matrix([[2, 1], [4, 3]])))
+        stage = plan.stages[0]
+        assert isinstance(stage.cumulative, Matrix)
+        assert isinstance(stage.columns[0], Vector)
+        for entry in stage.cumulative.data[0] + stage.columns[0].data:
+            assert isinstance(entry, float)
+
+    def test_cumulative_product_is_exact_until_it_is_converted(self):
+        matrix = exact_matrix([["1/3", "1/7"], ["1/11", "1/13"]])
+        plan = build_reduction_plan(rref(matrix))
+        exact_inverse = inverse(matrix).inverse
+        assert plan.stages[-1].cumulative == _to_float_matrix(exact_inverse)
+        assert plan.matrix_after(len(plan.stages) - 1) == identity(2)
+
+    @pytest.mark.parametrize(
+        "matrix",
+        [Matrix([[0, 2], [sqrt(2), 0]]), Matrix([[sqrt(3), 1], [0, sqrt(2)]])],
+        ids=["a root and a float step", "two different roots"],
+    )
+    def test_numbers_with_no_exact_product_fall_back_to_floats(self, matrix):
+        reduction = rref(matrix)
+        plan = build_reduction_plan(reduction)
+        final = plan.columns_after(len(plan.stages) - 1)
+        assert _close(
+            final, [_to_float_vector(v) for v in reduction.result.col_vectors]
+        )
+
+    def test_complex_entries_raise_an_informative_error(self):
+        reduction = rref(Matrix([[sqrt(-1), 1], [0, 1]]))
+        with pytest.raises(TypeError, match="visualizations need real"):
+            build_reduction_plan(reduction)
+        with pytest.raises(TypeError, match="visualizations need real entries"):
+            _to_float_matrix(reduction.original)
 
     def test_rejects_non_reduction(self):
         with pytest.raises(TypeError, match="Reduction"):

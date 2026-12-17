@@ -372,6 +372,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
         ax = fig.add_subplot(projection="3d")
         _setup_coordinate_space_3d(ax, (-rng, rng), grid=False)
 
+        cube_vertices = [Vector(list(vertex)) for vertex in CUBE_VERTS]
         cube = Line3DCollection(
             [[CUBE_VERTS[i], CUBE_VERTS[j]] for i, j in CUBE_EDGES],
             colors="#999999",
@@ -419,7 +420,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
                 )
             )
 
-            corners = [apply_3x3(transform, vertex) for vertex in CUBE_VERTS]
+            corners = [coordinates(transform @ vertex) for vertex in cube_vertices]
             cube.set_segments([[corners[i], corners[j]] for i, j in CUBE_EDGES])
 
             for arrow in state["arrows"]:
@@ -428,7 +429,7 @@ class _MatplotlibBackend3D(_MatplotlibBackendBase):
                 _draw_arrow_3d(
                     ax,
                     (0, 0, 0),
-                    apply_3x3(transform, column),
+                    transform @ column,
                     color,
                     linewidth=5 if finished and index in plan.pivot_columns else 3,
                 )
