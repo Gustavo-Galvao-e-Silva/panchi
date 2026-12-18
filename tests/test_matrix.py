@@ -282,6 +282,31 @@ class TestMatrixMultiplication:
         print(f"\n✓ M * I = {result.data} (expected [[1,2],[3,4]])")
         assert result.data == [[1, 2], [3, 4]]
 
+    def test_multiply_1x0_by_empty_vector(self):
+        m = Matrix([[]])
+        v = Vector([])
+        result = m @ v
+        print(f"\n✓ (1x0) @ [] = {result.data} (expected [0])")
+        assert isinstance(result, Vector)
+        assert result.data == [0]
+
+    def test_multiply_2x0_by_empty_vector(self):
+        m = Matrix([[], []])
+        v = Vector([])
+        result = m @ v
+        print(f"\n✓ (2x0) @ [] = {result.data} (expected [0, 0])")
+        assert isinstance(result, Vector)
+        assert result.data == [0, 0]
+
+    def test_multiply_1x0_by_0x0(self):
+        m1 = Matrix([[]])
+        m2 = Matrix([])
+        result = m1 @ m2
+        print(f"\n✓ (1x0) @ (0x0) = {result.data} (expected [[]])")
+        assert isinstance(result, Matrix)
+        assert result.shape == (1, 0)
+        assert result.data == [[]]
+
     def test_matmul_by_non_matrix(self):
         m = Matrix([[1, 2], [3, 4]])
         print("\n✓ Matrix @ string → raises TypeError")
@@ -520,6 +545,11 @@ class TestMatrixTrace:
 
 class TestMatrixDeterminant:
     """Test cases for Matrix determinant property."""
+
+    def test_determinant_0x0(self):
+        m = Matrix([])
+        print(f"\n✓ det(0x0) = {determinant(m)} (expected 1, empty product)")
+        assert determinant(m) == 1
 
     def test_determinant_1x1(self):
         m = Matrix([[7]])
