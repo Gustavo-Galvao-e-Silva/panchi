@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from fractions import Fraction
 from math import isqrt
 
+from panchi.symbolic.quadratic_number import QuadraticNumber, sqrt
 from panchi.utils.latex import vector_to_latex
 from panchi.utils.types import SCALAR_TYPES, Scalar, parse_scalar
 
@@ -531,12 +532,22 @@ class Vector:
 
         The Euclidean norm — the square root of ``magnitude_squared``. The
         result stays exact (an ``int`` or ``Fraction``) when that square root
-        is rational, and is a ``float`` only when the length is irrational.
+        is rational, and is a ``float`` when the length is irrational. A
+        vector with a ``QuadraticNumber`` component and no float entries
+        instead gets an exact irrational length such as ``√3``.
 
         Returns
         -------
-        int | float | Fraction
+        int | float | Fraction | QuadraticNumber
             The magnitude of the vector.
+
+        Raises
+        ------
+        ValueError
+            If the vector has a ``QuadraticNumber`` component and its squared
+            length is not a rational number (panchi takes exact square roots
+            of rational numbers only), or if the vector has an imaginary
+            ``QuadraticNumber`` entry.
 
         Examples
         --------
@@ -544,8 +555,29 @@ class Vector:
         5
         >>> Vector([1, 1]).magnitude
         1.4142135623730951
+        >>> print(Vector([sqrt(2), 1]).magnitude)
+        √3
         """
-        return _exact_or_float_sqrt(self.magnitude_squared)
+        if any(
+            isinstance(value, QuadraticNumber) and not value.is_real
+            for value in self.data
+        ):
+            raise ValueError(
+                f"{self} has imaginary entries. magnitude is defined here "
+                f"for real vectors only."
+            )
+        squared = self.magnitude_squared
+        if isinstance(squared, QuadraticNumber):
+            raise ValueError(
+                f"The length of {self} is √({squared}). panchi takes exact "
+                f"square roots of rational numbers only, so convert the "
+                f"entries to float for an approximate length."
+            )
+        if isinstance(squared, (int, Fraction)) and any(
+            isinstance(value, QuadraticNumber) for value in self.data
+        ):
+            return sqrt(squared)
+        return _exact_or_float_sqrt(squared)
 
     def normalize(self) -> Vector:
         """
@@ -554,7 +586,9 @@ class Vector:
         A unit vector has magnitude 1 and points in the same direction
         as the original vector. Exactness is preserved when the length is
         rational: an exact vector whose magnitude is an integer or
-        ``Fraction`` normalizes to exact components.
+        ``Fraction`` normalizes to exact components. A vector with a
+        ``QuadraticNumber`` component normalizes exactly whenever each unit
+        component needs at most one square root.
 
         Returns
         -------
@@ -565,6 +599,9 @@ class Vector:
         ------
         ZeroDivisionError
             If the vector has zero magnitude.
+        ValueError
+            If ``magnitude`` raises, or a unit component would need two
+            different square roots.
 
         Examples
         --------
@@ -574,8 +611,38 @@ class Vector:
         [0.6, 0.8]
         >>> exact_vector([3, 4]).normalize()
         Vector([Fraction(3, 5), Fraction(4, 5)])
+        >>> print(Vector([sqrt(2), 1]).normalize())
+        [√6/3, √3/3]
         """
-        return self / self.magnitude
+        if not any(isinstance(value, QuadraticNumber) for value in self.data):
+            return self / self.magnitude
+
+        magnitude = self.magnitude
+        if isinstance(magnitude, float):
+            return self / magnitude
+        if not isinstance(magnitude, QuadraticNumber):
+            return self / Fraction(magnitude)
+
+        result = self.copy()
+        for index, value in enumerate(self.data):
+            if (
+                not isinstance(value, QuadraticNumber)
+                or value.radicand == magnitude.radicand
+            ):
+                result[index] = value / magnitude
+            elif value.rational == 0:
+                ratio = value.coefficient / magnitude.coefficient
+                result[index] = ratio * sqrt(
+                    Fraction(value.radicand, magnitude.radicand)
+                )
+            else:
+                raise ValueError(
+                    f"Cannot normalize {self} exactly: the unit vector needs "
+                    f"a sum of two different square roots. Convert the "
+                    f"entries to float instead."
+                )
+
+        return result
 
     def copy(self) -> Vector:
         """
