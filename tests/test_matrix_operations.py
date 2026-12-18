@@ -25,6 +25,10 @@ class TestInverseValidation:
         with pytest.raises(ValueError):
             inverse(Matrix([[1, 2, 3], [4, 5, 6]]))
 
+    def test_empty_matrix_raises_value_error(self):
+        with pytest.raises(ValueError, match="empty"):
+            inverse(Matrix([]))
+
     def test_singular_2x2_raises_value_error(self):
         with pytest.raises(ValueError):
             inverse(Matrix([[1, 2], [2, 4]]))
