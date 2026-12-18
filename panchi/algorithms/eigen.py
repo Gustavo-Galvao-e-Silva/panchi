@@ -19,11 +19,13 @@ from panchi.symbolic.polynomial import Polynomial
 from panchi.symbolic.quadratic_number import QuadraticNumber, _simplify
 from panchi.symbolic.roots import exact_roots
 from panchi.utils.types import Scalar
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def _validate_exact_small_square(matrix: Matrix, task: str) -> None:
     """Check that matrix is a 1×1, 2×2 or 3×3 Matrix with rational entries."""
     _require_square_matrix(matrix, task.lower())
+    _require_non_empty_matrix(matrix)
     if matrix.rows > 3:
         raise ValueError(
             f"Exact eigenvalues are supported for 2×2 and 3×3 matrices, but "
@@ -86,7 +88,7 @@ def characteristic_polynomial(matrix: Matrix) -> Polynomial:
     TypeError
         If matrix is not a Matrix, or has float or irrational entries.
     ValueError
-        If matrix is not square or is larger than 3×3.
+        If matrix is empty, not square, or is larger than 3×3.
 
     Examples
     --------
@@ -152,7 +154,7 @@ def eigen(matrix: Matrix) -> EigenResult:
     TypeError
         If matrix is not a Matrix, or has float or irrational entries.
     ValueError
-        If matrix is not square, is larger than 3×3, or is a 3×3 matrix
+        If matrix is empty, not square, is larger than 3×3, or is a 3×3 matrix
         whose characteristic polynomial has no rational root (its
         eigenvalues then involve cube roots and cannot be written exactly
         as a + b√d).

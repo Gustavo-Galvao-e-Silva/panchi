@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import pytest
+
 import panchi.utils
+from panchi.primitives import Matrix
 from panchi.utils.latex import (
     matrix_to_latex,
     scalar_to_latex,
     vector_to_latex,
 )
 from panchi.utils.types import SCALAR_TYPES, Scalar, parse_scalar
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def test_utils_package_exports() -> None:
@@ -30,3 +34,15 @@ def test_parse_scalar_from_utils() -> None:
 def test_latex_helpers_from_utils() -> None:
     """Verify latex helpers via panchi.utils.latex."""
     assert scalar_to_latex(10) == "10"
+
+
+@pytest.mark.parametrize("empty", [Matrix([]), Matrix([[]])])
+def test_require_non_empty_matrix_raises(empty: Matrix) -> None:
+    """Verify _require_non_empty_matrix rejects empty matrices."""
+    with pytest.raises(ValueError, match="non-empty"):
+        _require_non_empty_matrix(empty)
+
+
+def test_require_non_empty_matrix_accepts_non_empty() -> None:
+    """Verify _require_non_empty_matrix allows 1×1 and larger matrices."""
+    _require_non_empty_matrix(Matrix([[1]]))
