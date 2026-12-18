@@ -313,6 +313,8 @@ class Vector:
         """
         if not isinstance(other, SCALAR_TYPES):
             return NotImplemented
+        if other == 0:
+            raise ZeroDivisionError(f"Cannot divide Vector({self.data}) by zero.")
 
         result = []
         row_num = self.dims
@@ -371,6 +373,8 @@ class Vector:
         ------
         TypeError
             If other is not a number.
+        ZeroDivisionError
+            If other is zero.
 
         Examples
         --------
@@ -564,7 +568,8 @@ class Vector:
         Raises
         ------
         ZeroDivisionError
-            If the vector has zero magnitude.
+            If the vector is the zero vector, which has magnitude 0 and
+            therefore no direction to scale to length 1.
 
         Examples
         --------
@@ -575,6 +580,11 @@ class Vector:
         >>> exact_vector([3, 4]).normalize()
         Vector([Fraction(3, 5), Fraction(4, 5)])
         """
+        if self.magnitude_squared == 0:
+            raise ZeroDivisionError(
+                "Cannot normalize the zero vector: it has magnitude 0, "
+                "so it has no direction to scale to length 1."
+            )
         return self / self.magnitude
 
     def copy(self) -> Vector:
