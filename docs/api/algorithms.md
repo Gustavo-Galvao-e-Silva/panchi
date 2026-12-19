@@ -6,7 +6,7 @@ from panchi.algorithms import RowSwap, RowScale, RowAdd
 from panchi.algorithms import Reduction, LUDecomposition, QRDecomposition
 from panchi.algorithms import InverseResult, Solution, EigenResult, QREigenResult
 from panchi.algorithms import SVDResult, JacobiSweep, JacobiRotation
-from panchi.algorithms import inverse, solve, determinant
+from panchi.algorithms import inverse, solve, determinant, standard_matrix
 from panchi.algorithms import cofactor_expansion, determinant_by_reduction, adjugate, cramer
 from panchi.algorithms import eigen, characteristic_polynomial, eigen_qr
 from panchi.algorithms import rank, nullity, is_invertible, is_symmetric
@@ -50,6 +50,8 @@ from panchi.algorithms import gram_schmidt, vector_projection
 ::: panchi.algorithms.inverse
 
 ::: panchi.algorithms.solve
+
+::: panchi.algorithms.standard_matrix
 
 ::: panchi.algorithms.determinant
 

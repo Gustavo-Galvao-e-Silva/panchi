@@ -25,6 +25,22 @@ print(A @ v)  # [2, 3]
 
 This scales the x-component by 2 and the y-component by 3. The matrix encodes the transformation; the vector is what gets transformed.
 
+## Finding the matrix of a transformation
+
+A linear transformation is completely determined by where it sends a basis. `standard_matrix` takes the source vectors and their destinations, and returns the one matrix that does it:
+
+```python
+e1, e2 = pan.Vector([1, 0]), pan.Vector([0, 1])
+
+A = pan.standard_matrix([e1, e2], [pan.Vector([1, 0, 2]), pan.Vector([1, 2, 0])])
+print(A)
+# [[1, 1],
+#  [0, 2],
+#  [2, 0]]
+```
+
+With the standard basis, the columns of the matrix are exactly the destinations. Any other basis works too: with the sources as the columns of S and the destinations as the columns of D, A S = D gives A = D S⁻¹. Too few independent sources leave the transformation undetermined, and extra ones are redundant or contradictory, so `standard_matrix` raises a `ValueError` unless the sources are a basis.
+
 ## Rotation matrices
 
 A rotation matrix rotates vectors without changing their magnitude. panchi provides factory functions for 2D and 3D rotations:
