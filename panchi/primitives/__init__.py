@@ -3,6 +3,7 @@ Primitive linear algebra objects: Vector, Matrix, and factory functions.
 """
 
 from panchi.primitives.factories import (
+    augment,
     diagonal,
     exact_matrix,
     exact_vector,
@@ -38,6 +39,7 @@ __all__ = [
     "rotation_matrix_2d",
     "rotation_matrix_3d",
     "vector_column_matrix",
+    "augment",
     "exact_vector",
     "exact_matrix",
 ]
