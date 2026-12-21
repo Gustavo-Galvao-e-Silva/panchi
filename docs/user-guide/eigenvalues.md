@@ -100,6 +100,8 @@ print(D)
 #  [0, 3]]
 ```
 
+`D` is the matrix of `A` in the basis of eigenvectors held in `P`; [Change of Basis](change-of-basis.md) shows the general formula for any basis.
+
 When an eigenvalue has too few eigenvectors, the matrix is **defective**:
 
 ```python
