@@ -53,12 +53,14 @@ extra_css:
 nav:
   - Home: index.md
   - Getting Started: quickstart.md
+  - Course Map: course-map.md
   - User Guide:
     - Vectors: user-guide/vectors.md
     - Matrices: user-guide/matrices.md
     - Exact Arithmetic: user-guide/exact-arithmetic.md
     - Vector Spaces: user-guide/vector-spaces.md
     - Linear Transformations: user-guide/transformations.md
+    - Change of Basis: user-guide/change-of-basis.md
     - Row Operations: user-guide/row-operations.md
     - Row Reduction: user-guide/row-reduction.md
     - Determinants: user-guide/determinants.md

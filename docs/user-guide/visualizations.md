@@ -246,13 +246,13 @@ Optional parameters: `colors`, `labels`, `grid`, `name`, `span_color` (the shade
 Use `vectors` to draw arrows on top of a span. Unlike the span's own basis arrows, they don't have to lie in it. Use `gaps` to join two points with a dashed line, which shows how far one is from the other:
 
 ```python
-from panchi import Matrix, Vector, qr_decomposition
+from panchi import Matrix, Vector, qr
 from panchi.visualizations import Animator3D
 
 X = Matrix([[1.0, 0.65], [1.0, 2.05], [1.0, 3.35]])
 y = Vector([33.9, 10.4, 15.0])
 
-q = qr_decomposition(X).q
+q = qr(X).q
 p = q @ (q.T @ y)                   # the projection of y onto the plane
 
 animator = Animator3D()

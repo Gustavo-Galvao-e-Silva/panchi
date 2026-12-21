@@ -1,7 +1,7 @@
 # panchi.algorithms
 
 ```python
-from panchi.algorithms import ref, rref, lu, qr_decomposition, svd
+from panchi.algorithms import ref, rref, lu, qr, svd
 from panchi.algorithms import RowSwap, RowScale, RowAdd
 from panchi.algorithms import Reduction, LUDecomposition, QRDecomposition
 from panchi.algorithms import InverseResult, Solution, EigenResult, QREigenResult
@@ -33,7 +33,7 @@ from panchi.algorithms import gram_schmidt, vector_projection
 
 ::: panchi.algorithms.lu
 
-::: panchi.algorithms.qr_decomposition
+::: panchi.algorithms.qr
 
 ::: panchi.algorithms.svd
 
