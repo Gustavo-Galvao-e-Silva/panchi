@@ -54,6 +54,11 @@ tests/                # mirrors the package; test_*.py, Test* classes, test_* fu
 docs/                 # mkdocs-material sources
 ```
 
+This repository holds only the library, its tests, and its docs. Example notebooks, demos, and
+rendered sample output belong in
+[panchi-examples](https://github.com/Gustavo-Galvao-e-Silva/panchi-examples). Images the docs
+pages embed stay in `docs/assets/`.
+
 ## Conventions
 
 - **Clarity over cleverness.** A clear implementation beats a terse one. Avoid
