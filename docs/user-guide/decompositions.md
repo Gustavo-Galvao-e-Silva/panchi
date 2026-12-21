@@ -79,13 +79,13 @@ panchi builds Q by applying the **Gram-Schmidt process** to the columns of A, th
 
 ```python
 import panchi as pan
-from panchi.algorithms import qr_decomposition
+from panchi.algorithms import qr
 
 A = pan.Matrix([[1, 1, 0],
                 [1, 0, 1],
                 [0, 1, 1]])
 
-decomp = qr_decomposition(A)
+decomp = qr(A)
 
 print(decomp.q)  # Q — orthonormal columns
 print(decomp.r)  # R — upper triangular
@@ -95,7 +95,7 @@ The decomposition satisfies the invariant `A == Q @ R` (up to floating-point rou
 
 ### The QRDecomposition object
 
-`qr_decomposition()` returns a `QRDecomposition` result object:
+`qr()` returns a `QRDecomposition` result object:
 
 ```python
 decomp.original  # the original matrix A

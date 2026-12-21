@@ -8,7 +8,7 @@ Closes #
 
 ## Checklist
 
-- [ ] `pytest tests/` passes
+- [ ] `pytest tests/ panchi` passes
 - [ ] `ruff check panchi tests` and `black --check panchi tests` are clean (CI enforces this)
 - [ ] No new mypy errors in the files I touched
 - [ ] `mkdocs build --strict` passes (if docs or docstrings changed)
