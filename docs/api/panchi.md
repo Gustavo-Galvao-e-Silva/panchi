@@ -48,6 +48,8 @@ import panchi as pan
 
 ::: panchi.vector_column_matrix
 
+::: panchi.augment
+
 ## Exact arithmetic factories
 
 ::: panchi.exact_vector

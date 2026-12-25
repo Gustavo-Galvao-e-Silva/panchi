@@ -655,3 +655,54 @@ def vector_column_matrix(vectors: list[Vector]) -> Matrix:
             )
 
     return Matrix([vector.to_list() for vector in vectors]).T
+
+
+def augment(A: Matrix, B: Matrix | Vector) -> Matrix:
+    """
+    Build the augmented matrix [A | B] by placing B to the right of A.
+
+    Augmenting with a vector gives [A | b], the matrix you row reduce by hand
+    to solve Ax = b. Augmenting with the identity gives [A | I], which row
+    reduces to [I | A⁻¹].
+
+    Parameters
+    ----------
+    A : Matrix
+        The matrix on the left.
+    B : Matrix | Vector
+        What to place on the right. A Vector becomes a single column.
+
+    Returns
+    -------
+    Matrix
+        A new matrix with the columns of A followed by the columns of B.
+
+    Raises
+    ------
+    TypeError
+        If A is not a Matrix, or B is not a Matrix or Vector.
+    ValueError
+        If A and B do not have the same number of rows, or a matrix is empty.
+
+    Examples
+    --------
+    >>> print(augment(Matrix([[1, 2], [3, 4]]), Vector([5, 6])))
+    [[1, 2, 5],
+     [3, 4, 6]]
+    """
+    if not isinstance(A, Matrix):
+        raise TypeError(f"Expected A to be a Matrix, but got {type(A).__name__}.")
+    if not isinstance(B, (Matrix, Vector)):
+        raise TypeError(
+            f"Expected B to be a Matrix or Vector, but got {type(B).__name__}."
+        )
+
+    right_columns = [B] if isinstance(B, Vector) else B.col_vectors
+    right_rows = right_columns[0].dims
+    if A.rows != right_rows:
+        raise ValueError(
+            f"A and B must have the same number of rows to sit side by side. "
+            f"A has {A.rows} rows but B has {right_rows}."
+        )
+
+    return vector_column_matrix(A.col_vectors + right_columns)
