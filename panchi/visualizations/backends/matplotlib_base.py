@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import wraps
 from pathlib import Path
+from typing import ParamSpec, TypeVar
 
 import matplotlib.animation as animation
 import matplotlib.pyplot as plt
@@ -27,6 +30,11 @@ MIN_AXIS_RANGE = 0.5
 PAUSE_SECONDS = 0.4
 _EPSILON = 1e-12
 
+_NON_INTERACTIVE_BACKENDS = ("agg", "cairo", "pdf", "pgf", "ps", "svg", "template")
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
+
 _QUALITY_DPI = {
     "low": 72,
     "medium": 100,
@@ -43,6 +51,30 @@ def _calculate_axis_range(vectors: list[Vector]) -> tuple[float, float]:
 
 def _smooth_step(t: float) -> float:
     return t * t * (3 - 2 * t)
+
+
+def _is_non_interactive() -> bool:
+    """True when the matplotlib backend only writes files and opens no window."""
+    return plt.get_backend().lower() in _NON_INTERACTIVE_BACKENDS
+
+
+def _closes_figures_on_error(
+    draw: Callable[_P, _T],
+) -> Callable[_P, _T]:
+    """Close the figures ``draw`` opened if it raises, so none are leaked."""
+
+    @wraps(draw)
+    def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _T:
+        already_open = plt.get_fignums()
+        try:
+            return draw(*args, **kwargs)
+        except BaseException:
+            for number in plt.get_fignums():
+                if number not in already_open:
+                    plt.close(number)
+            raise
+
+    return wrapper
 
 
 def _in_notebook() -> bool:
@@ -84,14 +116,25 @@ class _MatplotlibBackendBase(_BaseBackend):
         self.figsize = figsize
         self._dpi = _QUALITY_DPI.get(quality, 100)
 
+    def _output_path(self, save_path: Path, name: str, suffix: str) -> Path:
+        """Create ``save_path`` and return the file to write in it."""
+        save_path.mkdir(parents=True, exist_ok=True)
+        return save_path / f"{str(name).removesuffix(suffix)}{suffix}"
+
+    def _show(self, fig: plt.Figure) -> None:
+        """Show ``fig``, then close it if there is no window to keep open."""
+        plt.show()
+        if _is_non_interactive():
+            plt.close(fig)
+
     def _finalize_figure(self, fig: plt.Figure, name: str) -> None:
         plt.tight_layout()
         if self.save_path:
-            self.save_path.mkdir(parents=True, exist_ok=True)
-            fig.savefig(self.save_path / f"{name}.png", dpi=self._dpi)
+            path = self._output_path(self.save_path, name, ".png")
+            fig.savefig(path, dpi=self._dpi)
             plt.close(fig)
         else:
-            plt.show()
+            self._show(fig)
 
     def _run_animation(
         self,
@@ -131,19 +174,19 @@ class _MatplotlibBackendBase(_BaseBackend):
         name: str,
         interval: int,
     ) -> _InlineAnimation | None:
+        fig = anim._fig
         plt.tight_layout()
         if self.save_path:
-            self.save_path.mkdir(parents=True, exist_ok=True)
             anim.save(
-                str(self.save_path / f"{name}.gif"),
+                str(self._output_path(self.save_path, name, ".gif")),
                 writer="pillow",
                 fps=1000 // interval,
             )
-            plt.close(anim._fig)
+            plt.close(fig)
             return None
         if _in_notebook():
             html = anim.to_jshtml()
-            plt.close(anim._fig)
+            plt.close(fig)
             return _InlineAnimation(html)
-        plt.show()
+        self._show(fig)
         return None
