@@ -84,7 +84,7 @@ def _calculate_p(n: int, steps: list[RowOperation]) -> Matrix:
 
 def lu(matrix: Matrix) -> LUDecomposition:
     """
-    Compute the LU decomposition of a square matrix, swapping rows as needed.
+    Compute the LU decomposition of a matrix, swapping rows as needed.
 
     Factors the matrix into a lower triangular matrix L, an upper triangular
     matrix U, and a permutation matrix P such that P @ matrix == L @ U.
@@ -98,16 +98,26 @@ def lu(matrix: Matrix) -> LUDecomposition:
     entries are the elimination multipliers used during Gaussian elimination.
     U is the row echelon form of P @ matrix.
 
+    The matrix does not have to be square. For an m×n matrix, P and L are
+    m×m and U has the same m×n shape as the matrix.
+
     Parameters
     ----------
     matrix : Matrix
-        The square matrix to decompose.
+        The matrix to decompose. Any shape with at least one row is accepted.
 
     Returns
     -------
     LUDecomposition
         A result object containing the original matrix, L, U, P, and the
         ordered list of row operations applied during elimination.
+
+    Raises
+    ------
+    AttributeError
+        If matrix is not a Matrix instance.
+    ValueError
+        If matrix has no rows.
 
     Examples
     --------
@@ -121,6 +131,15 @@ def lu(matrix: Matrix) -> LUDecomposition:
     >>> print(decomp.upper)
     [[2, 1],
      [0.0, 1.0]]
+
+    A tall matrix works too:
+
+    >>> tall = Matrix([[1, 2], [3, 4], [5, 6]])
+    >>> decomp = lu(tall)
+    >>> decomp.lower.shape, decomp.upper.shape
+    ((3, 3), (3, 2))
+    >>> decomp.permutation @ tall == decomp.lower @ decomp.upper
+    True
     """
     matrix_ref = ref(matrix)
     n = matrix.rows
