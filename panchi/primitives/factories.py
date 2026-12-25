@@ -137,8 +137,8 @@ def one_matrix(rows: int, cols: int) -> Matrix:
     """
     Create a matrix filled with ones.
 
-    Deprecated since 3.1.0. Use ``Matrix([[1] * cols for _ in
-    range(rows)])`` instead. Removed in 4.0.
+    !!! warning "Deprecated in 3.1.0, removed in 4.0"
+        Use ``Matrix([[1] * cols for _ in range(rows)])`` instead.
 
     Parameters
     ----------
@@ -213,8 +213,8 @@ def one_vector(dims: int) -> Vector:
     """
     Create a vector filled with ones.
 
-    Deprecated since 3.1.0. Use ``Vector([1] * dims)`` instead. Removed in
-    4.0.
+    !!! warning "Deprecated in 3.1.0, removed in 4.0"
+        Use ``Vector([1] * dims)`` instead.
 
     Parameters
     ----------
