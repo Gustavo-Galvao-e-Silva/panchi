@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "panchi"
-version = "3.3.0"
+version = "3.4.0"
 description = "A Python-native linear algebra library for learning, experimentation, and visual intuition"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -91,9 +91,7 @@ addopts = [
   "--ignore=panchi/visualizations",
 ]
 doctest_optionflags = "NORMALIZE_WHITESPACE ELLIPSIS"
-markers = [
-  "manim: tests requiring manim installation",
-]
+markers = ["manim: tests requiring manim installation"]
 
 [tool.black]
 line-length = 88
