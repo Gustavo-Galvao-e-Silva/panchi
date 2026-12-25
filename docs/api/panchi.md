@@ -59,3 +59,7 @@ import panchi as pan
 ::: panchi.dot
 
 ::: panchi.cross
+
+## Display settings
+
+::: panchi.set_display

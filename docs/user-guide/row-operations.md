@@ -91,3 +91,20 @@ print(RowAdd(1, 0, -3))         # R1 -> R1 + (-3) * R0
 ```
 
 This makes the step-by-step output from `ref()` and `rref()` readable without any translation.
+
+### Counting rows from 1
+
+Textbooks call the first row R₁, not R₀. Turn that on once and every printed or LaTeX row operation follows, including the walkthroughs from `ref()` and `rref()`:
+
+```python
+import panchi as pan
+
+pan.set_display(row_label_base=1)
+
+print(RowAdd(1, 0, -3))         # R2 -> R2 + (-3) * R1
+print(repr(RowAdd(1, 0, -3)))   # RowAdd(target=1, source=0, scalar=-3)
+
+pan.set_display(row_label_base=0)  # back to the default
+```
+
+Only the labels of row operations change. Row indices in code, `repr`, and pivot positions (including the `Pivots:` line of a printed reduction) stay 0-based, like the rest of Python.
