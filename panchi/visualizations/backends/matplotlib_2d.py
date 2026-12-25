@@ -268,7 +268,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
     ) -> _InlineAnimation | None:
         vecs = (
             [(float(v[0]), float(v[1])) for v in vectors]
-            if vectors
+            if vectors is not None
             else [(1.0, 0.0), (0.0, 1.0)]
         )
         vec_colors = _resolve_n_colors(colors, len(vecs), TRANSFORM_COLORS)
