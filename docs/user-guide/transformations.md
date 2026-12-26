@@ -72,6 +72,23 @@ v = pan.Vector([1, 0])
 print(composed @ v)  # [~0.0, 2.0]
 ```
 
+## One-to-one and onto
+
+Two questions describe what a transformation x ↦ Ax does to its inputs and outputs:
+
+- Is it **one-to-one**? Different inputs always give different outputs when A has a pivot in every **column**.
+- Is it **onto**? Every output is reached when A has a pivot in every **row**.
+
+```python
+projection = pan.Matrix([[1, 0, 0],
+                         [0, 1, 0]])  # R³ onto the xy-plane
+
+pan.is_one_to_one(projection)  # False: [0, 0, 1] and [0, 0, 2] both land on [0, 0]
+pan.is_onto(projection)        # True: every point of the plane is reached
+```
+
+A square matrix has as many rows as columns, so it is either both or neither, and it is both exactly when it is invertible.
+
 ## Verifying mathematical identities
 
 panchi's transparent implementation makes it easy to verify textbook identities experimentally:
