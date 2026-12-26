@@ -4,9 +4,9 @@
 from panchi.algorithms import ref, rref, lu, qr, svd
 from panchi.algorithms import RowSwap, RowScale, RowAdd
 from panchi.algorithms import Reduction, LUDecomposition, QRDecomposition
-from panchi.algorithms import InverseResult, Solution, EigenResult, QREigenResult
+from panchi.algorithms import InverseResult, Solution, LeastSquaresResult, EigenResult, QREigenResult
 from panchi.algorithms import SVDResult, JacobiSweep, JacobiRotation
-from panchi.algorithms import inverse, solve, determinant
+from panchi.algorithms import inverse, solve, least_squares, determinant
 from panchi.algorithms import cofactor_expansion, determinant_by_reduction, adjugate, cramer
 from panchi.algorithms import eigen, characteristic_polynomial, eigen_qr
 from panchi.algorithms import rank, nullity, is_invertible, is_symmetric
@@ -50,6 +50,8 @@ from panchi.algorithms import gram_schmidt, vector_projection
 ::: panchi.algorithms.inverse
 
 ::: panchi.algorithms.solve
+
+::: panchi.algorithms.least_squares
 
 ::: panchi.algorithms.determinant
 
@@ -125,6 +127,8 @@ from panchi.algorithms import gram_schmidt, vector_projection
 ::: panchi.algorithms.CramerResult
 
 ::: panchi.algorithms.Solution
+
+::: panchi.algorithms.LeastSquaresResult
 
 ::: panchi.algorithms.EigenResult
 
