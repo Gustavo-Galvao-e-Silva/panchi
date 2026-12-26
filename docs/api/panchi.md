@@ -59,3 +59,5 @@ import panchi as pan
 ::: panchi.dot
 
 ::: panchi.cross
+
+::: panchi.distance

@@ -72,6 +72,16 @@ print(v.normalize()) # [0.6, 0.8]
 
 `magnitude_squared` skips the square root entirely, so it stays exact for integer and `Fraction` vectors — use it for length comparisons or orthogonality checks. `magnitude` and `normalize()` are exact too when the length is rational (a `[3, 4]` vector has length `5`), falling back to `float` only for irrational lengths like `[1, 1]`. See [Exact arithmetic](exact-arithmetic.md#length-and-normalization) for details.
 
+## Distance
+
+The distance between two vectors is the length of the vector between them, defined as $\lVert u - v \rVert$.
+
+```python
+u = pan.Vector([1, 2])
+v = pan.Vector([4, 6])
+print(pan.distance(u, v))  # 5
+```
+
 ## Dot product
 
 The dot product of two vectors measures how much they point in the same direction. It is defined as the sum of the products of corresponding components.
