@@ -4,6 +4,7 @@ import math
 from typing import TYPE_CHECKING
 
 from panchi.algorithms.row_operations import RowOperation
+from panchi.algorithms.vector_operations import dot
 from panchi.primitives.factories import diagonal, vector_column_matrix
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -1999,4 +2000,196 @@ class SVDResult:
             f"$${matrix_to_latex(self.original)} = "
             f"{matrix_to_latex(self.u)}\\,{matrix_to_latex(self.s)}\\,"
             f"{matrix_to_latex(self.vt)}$$"
+        )
+
+
+class Projection:
+    """
+    The orthogonal projection of a vector onto a subspace.
+
+    By the Orthogonal Decomposition Theorem, a vector y can be written in
+    exactly one way as y = ŷ + z, where ŷ lies in a subspace W and z lies in
+    the orthogonal complement W⊥. The projection ŷ is the closest point to y
+    in W, and ‖z‖ is the distance from y to W.
+
+    Given an orthogonal basis u_0, ..., u_{k-1} of W, each term
+    (y·u_i / u_i·u_i) u_i is the part of y along u_i, and their sum is ŷ.
+
+    Parameters
+    ----------
+    original : Vector
+        The vector y that was projected.
+    space : VectorSpace
+        The subspace W that y was projected onto.
+    orthogonal_basis : list[Vector]
+        An orthogonal basis u_0, ..., u_{k-1} of W.
+    components : list[Vector]
+        The projection terms (y·u_i / u_i·u_i) u_i, one per basis vector,
+        in the same order as orthogonal_basis.
+    projection : Vector
+        ŷ, the sum of the components.
+    orthogonal : Vector
+        z = y - ŷ, the component of y orthogonal to W.
+
+    Examples
+    --------
+    >>> from panchi import VectorSpace, exact_vector, project
+    >>> W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+    >>> p = project(exact_vector([1, 2, 3]), W)
+    >>> print(p.projection)
+    [-2/5, 2, 1/5]
+    >>> print(p.orthogonal)
+    [7/5, 0, 14/5]
+    """
+
+    def __init__(
+        self,
+        original: Vector,
+        space: VectorSpace,
+        orthogonal_basis: list[Vector],
+        components: list[Vector],
+        projection: Vector,
+        orthogonal: Vector,
+    ) -> None:
+        self.original = original
+        self.space = space
+        self.orthogonal_basis = orthogonal_basis
+        self.components = components
+        self.projection = projection
+        self.orthogonal = orthogonal
+
+    @property
+    def distance(self) -> Scalar:
+        """
+        The distance from y to the subspace, equal to ‖z‖.
+
+        Returns
+        -------
+        int | float | Fraction
+            The magnitude of the orthogonal component.
+
+        Examples
+        --------
+        >>> from panchi import VectorSpace, exact_vector, project
+        >>> W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        >>> round(project(exact_vector([1, 2, 3]), W).distance, 3)
+        3.13
+        """
+        return self.orthogonal.magnitude
+
+    def __str__(self) -> str:
+        """
+        Return the orthogonal decomposition y = ŷ + z step by step.
+
+        Lists the orthogonal basis, the projection onto each basis vector,
+        their sum ŷ, the orthogonal component z, and the distance ‖z‖.
+
+        Returns
+        -------
+        str
+            Human-readable projection walkthrough.
+
+        Examples
+        --------
+        >>> from panchi import VectorSpace, exact_vector, project
+        >>> W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        >>> print(project(exact_vector([1, 2, 3]), W))
+        Orthogonal projection of [1, 2, 3] onto a 2-dimensional subspace of R^3
+        <BLANKLINE>
+        Orthogonal basis:
+          u0 = [2, 5, -1]
+          u1 = [-2, 1, 1]
+        <BLANKLINE>
+        Components:
+          (y·u0 / u0·u0) u0 = (3/10) · [2, 5, -1] = [3/5, 3/2, -3/10]
+          (y·u1 / u1·u1) u1 = (1/2) · [-2, 1, 1] = [-1, 1/2, 1/2]
+        <BLANKLINE>
+        ŷ = [3/5, 3/2, -3/10] + [-1, 1/2, 1/2] = [-2/5, 2, 1/5]
+        z = y - ŷ = [7/5, 0, 14/5]
+        distance = ‖z‖ = 3.1304951684997055
+        """
+        dimension = len(self.orthogonal_basis)
+        lines = [
+            f"Orthogonal projection of {self.original} onto a "
+            f"{dimension}-dimensional subspace of R^{self.original.dims}",
+            "",
+            "Orthogonal basis:",
+        ]
+        if self.orthogonal_basis:
+            for i, u in enumerate(self.orthogonal_basis):
+                lines.append(f"  u{i} = {u}")
+        else:
+            lines.append("  (none — W is the zero subspace)")
+
+        lines.append("")
+        lines.append("Components:")
+        if self.components:
+            for i, (u, component) in enumerate(
+                zip(self.orthogonal_basis, self.components, strict=True)
+            ):
+                coefficient = dot(self.original, u) / dot(u, u)
+                lines.append(
+                    f"  (y·u{i} / u{i}·u{i}) u{i} = ({coefficient}) · {u}"
+                    f" = {component}"
+                )
+        else:
+            lines.append("  (none — y has no component in the zero subspace)")
+
+        terms = " + ".join(str(component) for component in self.components)
+        lines.append("")
+        if len(self.components) > 1:
+            lines.append(f"ŷ = {terms} = {self.projection}")
+        else:
+            lines.append(f"ŷ = {self.projection}")
+        lines.append(f"z = y - ŷ = {self.orthogonal}")
+        lines.append(f"distance = ‖z‖ = {self.distance}")
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        """
+        Return a concise data inspection string for this Projection.
+
+        Returns
+        -------
+        str
+            Compact representation showing the ambient dimension, the
+            subspace dimension, and the projection vector.
+
+        Examples
+        --------
+        >>> from panchi import VectorSpace, exact_vector, project
+        >>> W = VectorSpace([exact_vector([2, 5, -1]), exact_vector([-2, 1, 1])])
+        >>> project(exact_vector([1, 2, 3]), W)
+        Projection(dims=3, subspace_dim=2, projection=[-2/5, 2, 1/5])
+        """
+        return (
+            f"Projection("
+            f"dims={self.original.dims}, "
+            f"subspace_dim={len(self.orthogonal_basis)}, "
+            f"projection={self.projection})"
+        )
+
+    def _repr_latex_(self) -> str:
+        """Render y = ŷ + z with every projection term in LaTeX."""
+        coefficients = [
+            scalar_to_latex(dot(self.original, u) / dot(u, u))
+            for u in self.orthogonal_basis
+        ]
+        if coefficients:
+            terms = " + ".join(
+                f"{coefficient}\\,u_{{{i}}}"
+                for i, coefficient in enumerate(coefficients)
+            )
+            basis = span_to_latex(self.orthogonal_basis)
+        else:
+            terms = "0"
+            basis = "\\{0\\}"
+        return aligned_to_latex(
+            [
+                f"y &= {vector_to_latex(self.original)}",
+                f"W &= {basis}",
+                f"\\hat{{y}} &= {terms} = {vector_to_latex(self.projection)}",
+                f"z &= y - \\hat{{y}} = {vector_to_latex(self.orthogonal)}",
+                f"\\lVert z \\rVert &= {scalar_to_latex(self.distance)}",
+            ]
         )
