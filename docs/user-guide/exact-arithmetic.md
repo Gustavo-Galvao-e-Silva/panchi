@@ -53,7 +53,7 @@ These convert every element to `Fraction`, ensuring that all subsequent arithmet
 
 ```python
 v = pan.exact_vector([1, 2, 3])
-print(v / 3)  # [1/3, 2/3, 1]   — not [0.333..., 0.666..., 1.0]
+print(Fraction(1, 3) * v)  # [1/3, 2/3, 1]   — not [0.333..., 0.666..., 1.0]
 ```
 
 ## Using Fraction directly

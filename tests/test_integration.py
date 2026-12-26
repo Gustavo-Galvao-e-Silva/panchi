@@ -87,7 +87,8 @@ class TestVectorOperations:
         assert isinstance(v1 + v2, pan.Vector)
         assert isinstance(v1 - v2, pan.Vector)
         assert isinstance(2 * v1, pan.Vector)
-        assert isinstance(v1 / 2, pan.Vector)
+        with pytest.warns(DeprecationWarning):
+            assert isinstance(v1 / 2, pan.Vector)
         assert isinstance(-v1, pan.Vector)
 
 

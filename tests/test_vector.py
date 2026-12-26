@@ -242,20 +242,22 @@ class TestVectorDivision:
 
     def test_divide_by_integer(self):
         v = Vector([10, 20, 30])
-        result = v / 2
+        with pytest.warns(DeprecationWarning):
+            result = v / 2
         print(f"\n✓ [10, 20, 30] / 2 = {result.data} (expected [5.0, 10.0, 15.0])")
         assert result.data == [5.0, 10.0, 15.0]
 
     def test_divide_by_float(self):
         v = Vector([1, 2, 3])
-        result = v / 2.0
+        with pytest.warns(DeprecationWarning):
+            result = v / 2.0
         print(f"\n✓ [1, 2, 3] / 2.0 = {result.data} (expected [0.5, 1.0, 1.5])")
         assert result.data == [0.5, 1.0, 1.5]
 
     def test_divide_by_non_scalar(self):
         v = Vector([1, 2, 3])
         print("\n✓ Vector / 'string' → raises TypeError")
-        with pytest.raises(TypeError):
+        with pytest.warns(DeprecationWarning), pytest.raises(TypeError):
             _ = v / "string"
 
 

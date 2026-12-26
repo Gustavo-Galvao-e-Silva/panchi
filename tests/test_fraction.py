@@ -118,7 +118,8 @@ class TestFractionArithmetic:
 
     def test_scalar_division(self):
         v = exact_vector([1, 2, 3])
-        result = v / Fraction(3)
+        with pytest.warns(DeprecationWarning):
+            result = v / Fraction(3)
         assert result[0] == Fraction(1, 3)
         assert result[1] == Fraction(2, 3)
         assert result[2] == Fraction(1, 1)
