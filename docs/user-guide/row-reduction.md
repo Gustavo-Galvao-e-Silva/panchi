@@ -82,3 +82,72 @@ The `steps` attribute is a list of `RowOperation` objects. You can replay them, 
 for step in reduction.steps:
     print(step)  # prints in standard row operation notation
 ```
+
+## Inverses by row reduction
+
+When $A$ is square and invertible, Gauss-Jordan elimination reduces it to $I$. The same row operations turn $I$ into $A^{-1}$. On paper you do both at once by reducing the augmented matrix $[A \mid I]$ to $[I \mid A^{-1}]$.
+
+`inverse(A)` reduces $A$, records the row operations, and replays them on $I$. It returns an `InverseResult`. Its `inverse` attribute is the answer and `steps` holds the row operations in order:
+
+```python
+A = pan.Matrix([[1, 2], [3, 4]])
+
+result = pan.inverse(A)
+print(result.inverse)
+# [[-2.0, 1.0],
+#  [1.5, -0.5]]
+
+for step in result.steps:
+    print(step)
+# R1 -> R1 + (-3.0) * R0
+# R1 -> -0.5 * R1
+# R0 -> R0 + (-2.0) * R1
+```
+
+To see the construction yourself, replay the steps on `identity(n)`:
+
+```python
+replayed = pan.identity(2)
+for step in result.steps:
+    replayed = step.apply(replayed)
+
+print(replayed)
+# [[-2.0, 1.0],
+#  [1.5, -0.5]]
+assert replayed == result.inverse
+```
+
+`inverse` raises `ValueError` when no inverse exists. For a singular matrix:
+
+```python
+pan.inverse(pan.Matrix([[1, 2], [2, 4]]))
+# ValueError: Cannot compute the inverse of a singular matrix. Your matrix has rank 1, but must have rank 2. Only matrices with full rank are invertible.
+```
+
+For a non-square matrix:
+
+```python
+pan.inverse(pan.Matrix([[1, 2, 3], [4, 5, 6]]))
+# ValueError: Cannot compute the inverse of a non-square matrix. Your matrix is 2×3; it must be square (n×n).
+```
+
+Call `is_invertible(A)` first when you only need to know whether the inverse exists. It returns `True` or `False` instead of raising:
+
+```python
+print(pan.is_invertible(A))                             # True
+print(pan.is_invertible(pan.Matrix([[1, 2], [2, 4]])))  # False
+```
+
+When $\det(A) \neq 0$, the adjugate divided by the determinant gives the same inverse. Here the printed results agree:
+
+```python
+print(pan.adjugate(A) * (1 / pan.determinant(A)))
+# [[-2.0, 1.0],
+#  [1.5, -0.5]]
+```
+
+That is $A^{-1} = \operatorname{adj}(A)/\det(A)$. For other matrices, the two methods' float results can differ in the last digit. Row reduction avoids forming cofactors and scales to larger matrices. [Determinants](determinants.md) covers the adjugate and the determinant itself.
+
+`InverseResult` renders as typeset math in Jupyter; see [Rich Display](rich-display.md).
+
+The inverse of an integer matrix can have float entries. Use `exact_matrix` if you need exact fractions, as shown in [Exact Arithmetic](exact-arithmetic.md).

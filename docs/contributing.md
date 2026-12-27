@@ -151,6 +151,8 @@ panchi/
 
 To see how one feature is wired from algorithm to release, read [Architecture](architecture.md).
 
+This repository holds only the library, its tests, and its docs. Example notebooks, demos, and rendered sample output belong in [panchi-examples](https://github.com/Gustavo-Galvao-e-Silva/panchi-examples). Images that the docs pages embed stay in `docs/assets/`.
+
 ### Naming Conventions
 - **Classes:** `PascalCase` (e.g., `Vector`, `Matrix`)
 - **Functions:** `snake_case` (e.g., `dot`, `cross`, `rotation_matrix_2d`)
