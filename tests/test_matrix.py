@@ -362,6 +362,20 @@ class TestMatrixScalarMultiplication:
         m = Matrix([[1, 2], [3, 4]])
         assert m * 5 == 5 * m
 
+    def test_scalar_multiply_rejects_bool_left(self):
+        m = Matrix([[1, 2], [3, 4]])
+        print("\n✓ True * M → raises TypeError naming bool")
+        with pytest.raises(TypeError, match="bool"):
+            _ = True * m
+
+    def test_scalar_multiply_rejects_bool_right(self):
+        m = Matrix([[1, 2], [3, 4]])
+        print("\n✓ M * True and M * False → raise TypeError naming bool")
+        with pytest.raises(TypeError, match="bool"):
+            _ = m * True
+        with pytest.raises(TypeError, match="bool"):
+            _ = m * False
+
 
 class TestMatrixEquality:
     """Test cases for Matrix equality comparisons."""
@@ -499,6 +513,12 @@ class TestMatrixPower:
         print("\n✓ M^2.5 → raises TypeError")
         with pytest.raises(TypeError):
             _ = m**2.5
+
+    def test_power_bool(self):
+        m = Matrix([[1, 2], [3, 4]])
+        print("\n✓ M**True → raises TypeError naming bool")
+        with pytest.raises(TypeError, match="bool"):
+            _ = m**True
 
 
 class TestMatrixNegation:
