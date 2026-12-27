@@ -62,8 +62,13 @@ Diagonalizable: yes
 ```
 
 ```python
-result.eigenvalues        # -> [1, 2, 5]
-result.is_diagonalizable  # -> True
+print(result.eigenvalues)
+print(result.is_diagonalizable)
+```
+
+```text
+[1, 2, 5]
+True
 ```
 
 The eigenvalues are distinct, so the three eigenvectors are independent and
@@ -127,7 +132,11 @@ print(P_exact @ D @ P_inverse)
 ```
 
 ```python
-P_exact @ D @ P_inverse == A  # -> True
+print(P_exact @ D @ P_inverse == A)
+```
+
+```text
+True
 ```
 
 ## Step 6: Compute A⁵
@@ -149,16 +158,14 @@ print(A_from_diagonalization)
 
 ```python
 print(A ** power)
+print(A_from_diagonalization == A ** power)
 ```
 
 ```text
 [[1063, 2062, 0],
  [1031, 2094, 0],
  [0, 0, 1]]
-```
-
-```python
-A_from_diagonalization == A ** power  # -> True
+True
 ```
 
 ## What the output means
