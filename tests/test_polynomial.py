@@ -66,6 +66,28 @@ class TestArithmetic:
         assert remainder == 2
 
 
+class TestHashing:
+    """Test hashing agrees with equality."""
+
+    @pytest.mark.parametrize(
+        "constant",
+        [0, 3, Fraction(1, 2), sqrt(2), QuadraticNumber(3, 0, 2)],
+    )
+    def test_constant_polynomial_shares_hash_with_constant(self, constant):
+        p = Polynomial([constant])
+        assert p == constant
+        assert constant == p
+        assert hash(p) == hash(constant)
+        assert len({p, constant}) == 1
+
+    def test_equal_polynomials_share_hash(self):
+        p = Polynomial([1, 2])
+        q = Polynomial([Fraction(1), 2, 0])
+        assert p == q
+        assert hash(p) == hash(q)
+        assert len({p, q}) == 1
+
+
 class TestRationalRoots:
     """Test the rational root theorem."""
 
