@@ -108,15 +108,17 @@ class Matrix:
         """
         if isinstance(other, Vector):
             other_data = [[x] for x in other]
+            other_cols = 1
             return_vector = True
         else:
             other_data = other.data
+            other_cols = other.cols
             return_vector = False
 
         result = []
         for i in range(self.rows):
             new_row = []
-            for j in range(len(other_data[0])):
+            for j in range(other_cols):
                 val = 0
                 for k in range(self.cols):
                     val += self.data[i][k] * other_data[k][j]
@@ -427,6 +429,9 @@ class Matrix:
 
         For matrix-matrix multiplication, the number of columns in the first
         matrix must equal the number of rows in the second matrix.
+
+        An m×0 matrix times ``Vector([])`` gives m zeros, because each entry
+        is an empty sum. Times ``Matrix([])`` it gives an m×0 matrix.
 
         Parameters
         ----------
