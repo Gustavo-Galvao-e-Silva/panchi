@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from math import hypot
+from math import atan2, ceil, cos, hypot, sin
 from typing import Any
 
 import manim
@@ -14,11 +14,12 @@ from manim import (
     GrowArrow,
     Line,
     MathTex,
-    NumberPlane,
     Polygon,
     Rectangle,
     Scene,
     Transform,
+    UpdateFromAlphaFunc,
+    VGroup,
     Write,
 )
 
@@ -28,18 +29,9 @@ from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
 from panchi.utils.latex import scalar_to_latex
+from panchi.visualizations.backends.geometry import coordinates
 from panchi.visualizations.backends.manim_base import (
     _EPSILON,
-    ADDITION_COLORS,
-    AXIS_COLOR,
-    DEFAULT_COLORS,
-    GUIDE_COLOR,
-    MANIM_GAP_COLOR,
-    MATRIX_HUD_COLOR,
-    PARALLELOGRAM_COLOR,
-    SCALING_COLORS,
-    SPAN_COLOR,
-    TRANSFORM_COLORS,
     _axis_range,
     _BuilderSceneMixin,
     _ManimBackendBase,
@@ -47,10 +39,66 @@ from panchi.visualizations.backends.manim_base import (
     _resolve_colors,
     _resolve_n_colors,
     _SpanOverlay,
+    _Theme,
 )
 
-_USABLE_WIDTH = 12.0
-_USABLE_HEIGHT = 6.8
+_USABLE_WIDTH = 12.4
+_USABLE_HEIGHT = 6.4
+_FRAME_HALF_WIDTH = 64 / 9
+_FRAME_HALF_HEIGHT = 4.0
+_MIN_TRANSFORM_RANGE = 3
+_MAX_GRID_EXTENT = 40
+
+Matrix2x2 = list[list[float]]
+Segment = tuple[tuple[float, float], tuple[float, float]]
+
+
+def _grid_segments(x_half: int, y_half: int, step: int = 1) -> list[Segment]:
+    """Endpoints of the lines ``x = k`` and ``y = k`` for every multiple of ``step``."""
+    segments: list[Segment] = []
+    for x in range(-(x_half // step) * step, x_half + 1, step):
+        segments.append(((x, -y_half), (x, y_half)))
+    for y in range(-(y_half // step) * step, y_half + 1, step):
+        segments.append(((-x_half, y), (x_half, y)))
+    return segments
+
+
+def _apply_2x2(m: Matrix2x2, p: Sequence[float]) -> tuple[float, float]:
+    """Apply a 2x2 matrix (list of rows) to a 2-point."""
+    return (m[0][0] * p[0] + m[0][1] * p[1], m[1][0] * p[0] + m[1][1] * p[1])
+
+
+def _matrix_at(m: Matrix2x2, t: float) -> Matrix2x2:
+    """The matrix ``t`` of the way from the identity to ``m``.
+
+    A rotation, possibly scaled, turns through its angle. Any other matrix
+    moves every point along a straight line.
+    """
+    if m[0][0] == m[1][1] and m[0][1] == -m[1][0]:
+        angle = t * atan2(m[1][0], m[0][0])
+        scale = 1 + t * (hypot(m[0][0], m[1][0]) - 1)
+        return [
+            [scale * cos(angle), -scale * sin(angle)],
+            [scale * sin(angle), scale * cos(angle)],
+        ]
+    return [
+        [(1 - t) * (1 if i == j else 0) + t * m[i][j] for j in range(2)]
+        for i in range(2)
+    ]
+
+
+def _covering_extent(m: Matrix2x2, half_width: float, half_height: float) -> int:
+    """Grid half-extent that keeps the frame covered while the plane moves to ``m``."""
+    extent = max(half_width, half_height)
+    for step in range(1, 11):
+        a, b = _matrix_at(m, step / 10)
+        det = a[0] * b[1] - a[1] * b[0]
+        if abs(det) < _EPSILON:
+            continue
+        x = (abs(b[1]) * half_width + abs(a[1]) * half_height) / abs(det)
+        y = (abs(b[0]) * half_width + abs(a[0]) * half_height) / abs(det)
+        extent = max(extent, x, y)
+    return min(ceil(extent), max(_MAX_GRID_EXTENT, ceil(half_width)))
 
 
 def _label_direction(vx: float, vy: float) -> manim.Vector:
@@ -107,6 +155,12 @@ def _label(
     return mob
 
 
+def _outline(mob: MathTex, theme: _Theme) -> MathTex:
+    """Outline a label in the background color so lines behind it stay legible."""
+    mob.set_stroke(theme.background, width=8, background=True)
+    return mob
+
+
 def _unit(v: Sequence[float]) -> tuple[float, float]:
     """Unit vector along ``v``, or ``(0, 0)`` when ``v`` has no direction."""
     length = hypot(v[0], v[1])
@@ -147,46 +201,83 @@ def _past_shared_tip(v1: Sequence[float], v2: Sequence[float]) -> tuple[float, f
     return (u1[0] + u2[0], u1[1] + u2[1])
 
 
+def _beside_tip(
+    tip: Sequence[float], tips: list[tuple[float, float]]
+) -> tuple[float, float]:
+    """Direction off one arrow's tip, on the side facing away from the others."""
+    along = _unit(tip)
+    side = (along[1], -along[0])
+    if sum(side[0] * x + side[1] * y for x, y in tips) > 0:
+        side = (-side[0], -side[1])
+    return (side[0] + 0.4 * along[0], side[1] + 0.4 * along[1])
+
+
 class _VectorScene(Scene):
     """Shared base scene with coordinate-plane setup and a vector-drawing helper."""
 
-    def setup_axes(
-        self,
-        x_range: tuple[int, int] = (-5, 5),
-        y_range: tuple[int, int] = (-5, 5),
-    ) -> None:
-        x_span = x_range[1] - x_range[0]
-        y_span = y_range[1] - y_range[0]
-        unit = min(_USABLE_WIDTH / x_span, _USABLE_HEIGHT / y_span)
+    theme: _Theme
+
+    def setup_axes(self, half_range: int, grid: bool = True) -> None:
+        """Draw axes reaching ``half_range`` up and down, over a full-frame grid."""
+        unit = _USABLE_HEIGHT / (2 * half_range)
+        step = ceil(half_range / 6)
+        x_half = int(_USABLE_WIDTH / (2 * unit))
 
         self.axes = Axes(
-            x_range=[*x_range, 1],
-            y_range=[*y_range, 1],
-            x_length=unit * x_span,
-            y_length=unit * y_span,
+            x_range=[-x_half, x_half, step],
+            y_range=[-half_range, half_range, step],
+            x_length=2 * unit * x_half,
+            y_length=2 * unit * half_range,
             axis_config={
-                "color": AXIS_COLOR,
+                "color": self.theme.axis,
                 "stroke_width": 2,
                 "include_tip": True,
-                "tip_width": 0.2,
-                "tip_height": 0.2,
+                "tip_width": 0.16,
+                "tip_height": 0.16,
+                "include_ticks": False,
             },
-            x_axis_config={
-                "numbers_to_include": range(x_range[0], x_range[1] + 1, 1),
-            },
-            y_axis_config={
-                "numbers_to_include": range(y_range[0], y_range[1] + 1, 1),
-            },
-        ).add_coordinates()
+        )
+        numbers = VGroup()
+        for value in range(step, x_half, step):
+            for x in (-value, value):
+                number = MathTex(str(x), color=self.theme.axis).scale(0.55)
+                point = self.axes.c2p(x, 0)
+                numbers.add(number.next_to(point, manim.DOWN, buff=0.15))
+        for value in range(step, half_range, step):
+            for y in (-value, value):
+                number = MathTex(str(y), color=self.theme.axis).scale(0.55)
+                point = self.axes.c2p(0, y)
+                numbers.add(number.next_to(point, manim.LEFT, buff=0.15))
+        for number in numbers:
+            _outline(number, self.theme)
 
-        self.axes.x_axis.set_opacity(0.8)
-        self.axes.y_axis.set_opacity(0.8)
+        x_label = MathTex("x", color=self.theme.text).scale(0.8)
+        x_label.next_to(self.axes.x_axis.get_end(), manim.UP, buff=0.2)
+        y_label = MathTex("y", color=self.theme.text).scale(0.8)
+        y_label.next_to(self.axes.y_axis.get_end(), manim.RIGHT, buff=0.2)
 
-        x_label = MathTex("x").next_to(self.axes.x_axis.get_end(), manim.RIGHT)
-        y_label = MathTex("y").next_to(self.axes.y_axis.get_end(), manim.UP)
-
-        self.play(Create(self.axes), Write(x_label), Write(y_label))
+        if grid:
+            segments = _grid_segments(
+                ceil(_FRAME_HALF_WIDTH / unit), ceil(_FRAME_HALF_HEIGHT / unit), step
+            )
+            self.play(FadeIn(self.grid_lines(self.axes, segments)), run_time=0.5)
+        self.play(Create(self.axes), FadeIn(numbers), Write(x_label), Write(y_label))
         self.wait(0.3)
+
+    def grid_lines(self, coords: Axes, segments: list[Segment]) -> VGroup:
+        """Faint grid lines between the given data-space endpoints."""
+        return VGroup(
+            *[
+                Line(
+                    coords.c2p(*start),
+                    coords.c2p(*end),
+                    color=self.theme.grid,
+                    stroke_width=1.5,
+                    stroke_opacity=0.6,
+                )
+                for start, end in segments
+            ]
+        )
 
     def add_vector(
         self,
@@ -219,10 +310,12 @@ class _VectorScene(Scene):
                 point = self.axes.c2p(*(label_at or coords))
                 label_mob = _offset_label(label, color, point, label_dir, label_scale)
 
+        if label_mob is not None:
+            _outline(label_mob, self.theme)
         if opacity != 1.0:
             arrow.set_opacity(opacity)
             if label_mob is not None:
-                label_mob.set_opacity(opacity)
+                label_mob.set_fill(opacity=opacity)
 
         anims = [GrowArrow(arrow)]
         if label_mob is not None:
@@ -251,12 +344,12 @@ class _ManimBackend2D(_ManimBackendBase):
         name: str,
     ) -> _ManimOutput:
         vec_data = vectors
-        color_list = colors or DEFAULT_COLORS[: len(vec_data)]
+        color_list = colors or list(self.theme.palette[: len(vec_data)])
         label_list = labels or [f"v_{{{i + 1}}}" for i in range(len(vec_data))]
 
         def build(scene: _VectorScene) -> None:
             range_val = _axis_range(c for v in vec_data for c in (v[0], v[1]))
-            scene.setup_axes((-range_val, range_val), (-range_val, range_val))
+            scene.setup_axes(range_val, grid)
 
             for vec, color, label in zip(
                 vec_data, color_list, label_list, strict=False
@@ -276,7 +369,9 @@ class _ManimBackend2D(_ManimBackendBase):
         name: str,
         colors: list[str] | None = None,
     ) -> _ManimOutput:
-        color_v1, color_v2, color_result = _resolve_colors(colors, ADDITION_COLORS)
+        color_v1, color_v2, color_result = _resolve_colors(
+            colors, self.theme.palette[:3]
+        )
 
         v1c = (float(v1[0]), float(v1[1]))
         v2c = (float(v2[0]), float(v2[1]))
@@ -284,7 +379,7 @@ class _ManimBackend2D(_ManimBackendBase):
 
         def build(scene: _VectorScene) -> None:
             range_val = _axis_range((*v1c, *v2c, *result))
-            scene.setup_axes((-range_val, range_val), (-range_val, range_val))
+            scene.setup_axes(range_val)
 
             scene.add_vector(
                 v1c, color_v1, r"v_1", stroke_width=7, run_time=1, wait=0.5
@@ -307,14 +402,14 @@ class _ManimBackend2D(_ManimBackendBase):
             dashed_line_1 = DashedLine(
                 scene.axes.c2p(*v2c),
                 scene.axes.c2p(*result),
-                color=GUIDE_COLOR,
+                color=scene.theme.axis,
                 stroke_width=2,
                 dash_length=0.1,
             )
             dashed_line_2 = DashedLine(
                 scene.axes.c2p(0, 0),
                 scene.axes.c2p(*v2c),
-                color=GUIDE_COLOR,
+                color=scene.theme.axis,
                 stroke_width=2,
                 dash_length=0.1,
             )
@@ -323,8 +418,8 @@ class _ManimBackend2D(_ManimBackendBase):
                 scene.axes.c2p(*v1c),
                 scene.axes.c2p(*result),
                 scene.axes.c2p(*v2c),
-                color=PARALLELOGRAM_COLOR,
-                fill_opacity=0.15,
+                color=scene.theme.region,
+                fill_opacity=0.2,
                 stroke_width=0,
             )
             scene.play(
@@ -357,7 +452,7 @@ class _ManimBackend2D(_ManimBackendBase):
         name: str,
         colors: list[str] | None = None,
     ) -> _ManimOutput:
-        color_start, color_end = _resolve_colors(colors, SCALING_COLORS)
+        color_start, color_end = _resolve_colors(colors, self.theme.palette[:2])
         factor = float(scale_factor)
 
         v_coords = (vector[0], vector[1])
@@ -365,7 +460,7 @@ class _ManimBackend2D(_ManimBackendBase):
 
         def build(scene: _VectorScene) -> None:
             range_val = _axis_range((*v_coords, *scaled_coords))
-            scene.setup_axes((-range_val, range_val), (-range_val, range_val))
+            scene.setup_axes(range_val)
 
             arrow, label = scene.add_vector(
                 v_coords, color_start, r"v", stroke_width=7, run_time=1, wait=0.5
@@ -374,11 +469,14 @@ class _ManimBackend2D(_ManimBackendBase):
             scaled_arrow = _arrow(
                 scene.axes, (0, 0), scaled_coords, color_end, stroke_width=7
             )
-            scale_text = _label(
-                f"{scalar_to_latex(scale_factor)} \\cdot v",
-                color_end,
-                scaled_arrow,
-                scaled_coords,
+            scale_text = _outline(
+                _label(
+                    f"{scalar_to_latex(scale_factor)} \\cdot v",
+                    color_end,
+                    scaled_arrow,
+                    scaled_coords,
+                ),
+                scene.theme,
             )
             scene.play(
                 Transform(arrow, scaled_arrow),
@@ -405,81 +503,114 @@ class _ManimBackend2D(_ManimBackendBase):
             if vectors
             else [(1.0, 0.0), (0.0, 1.0)]
         )
-        vec_colors = _resolve_n_colors(colors, len(vecs), TRANSFORM_COLORS)
+        vec_colors = _resolve_n_colors(colors, len(vecs), self.theme.palette[:2])
 
         mat = [
             [float(matrix[0][0]), float(matrix[0][1])],
             [float(matrix[1][0]), float(matrix[1][1])],
         ]
+        images = [_apply_2x2(mat, v) for v in vecs]
 
         def build(scene: _VectorScene) -> None:
-            plane = NumberPlane(
-                x_range=[-5, 5, 1],
-                y_range=[-5, 5, 1],
-                background_line_style={
-                    "stroke_color": GUIDE_COLOR,
-                    "stroke_width": 1,
-                    "stroke_opacity": 0.6,
-                },
+            range_val = max(
+                _axis_range(c for v in vecs + images for c in v), _MIN_TRANSFORM_RANGE
             )
-            scene.play(Create(plane), run_time=1)
+            unit = _FRAME_HALF_HEIGHT / range_val
+            half_width = _FRAME_HALF_WIDTH / unit
+            step = ceil(range_val / 6)
+            coords = Axes(
+                x_range=[-1, 1], y_range=[-1, 1], x_length=2 * unit, y_length=2 * unit
+            )
 
-            matrix_tex = MathTex(
-                r"\begin{bmatrix}"
-                f" {mat[0][0]:.3g} & {mat[0][1]:.3g} "
-                r"\\"
-                f" {mat[1][0]:.3g} & {mat[1][1]:.3g} "
-                r"\end{bmatrix}",
-                color=MATRIX_HUD_COLOR,
-            ).scale(0.9)
-            matrix_tex.to_corner(manim.UR, buff=0.5)
+            fixed_grid = scene.grid_lines(
+                coords, _grid_segments(ceil(half_width), range_val, step)
+            )
+            extent = _covering_extent(mat, half_width, range_val)
+            segments = _grid_segments(extent, extent, step)
+            moving_grid = VGroup()
+            for start, end in segments:
+                on_axis = start[0] == end[0] == 0 or start[1] == end[1] == 0
+                moving_grid.add(
+                    Line(
+                        coords.c2p(*start),
+                        coords.c2p(*end),
+                        color=scene.theme.text if on_axis else scene.theme.space,
+                        stroke_width=3 if on_axis else 2,
+                        stroke_opacity=0.9 if on_axis else 0.6,
+                    )
+                )
+            scene.play(FadeIn(fixed_grid), FadeIn(moving_grid), run_time=1)
+
             if show_matrix:
-                scene.play(Write(matrix_tex), run_time=0.8)
+                matrix_tex = MathTex(
+                    r"\begin{bmatrix}"
+                    f" {mat[0][0]:.3g} & {mat[0][1]:.3g} "
+                    r"\\"
+                    f" {mat[1][0]:.3g} & {mat[1][1]:.3g} "
+                    r"\end{bmatrix}",
+                    color=scene.theme.matrix,
+                )
+                panel = manim.BackgroundRectangle(
+                    matrix_tex,
+                    color=scene.theme.background,
+                    fill_opacity=0.85,
+                    buff=0.2,
+                    corner_radius=0.1,
+                )
+                VGroup(panel, matrix_tex).to_corner(manim.UR, buff=0.4)
+                panel.set_z_index(2)
+                matrix_tex.set_z_index(3)
+                scene.play(FadeIn(panel), Write(matrix_tex), run_time=0.8)
 
-            arrows = [
-                _arrow(plane, (0, 0), (vx, vy), color, 7, tip_ratio=0.2)
-                for (vx, vy), color in zip(vecs, vec_colors, strict=False)
-            ]
-            labels = (
-                [
-                    MathTex(f"[{vx:.3g}, {vy:.3g}]", color=color).scale(0.7)
-                    for (vx, vy), color in zip(vecs, vec_colors, strict=False)
+            def arrow_to(point: Sequence[float], color: str) -> Arrow:
+                return _arrow(coords, (0, 0), point, color, 8, tip_ratio=0.2)
+
+            def labels_at(points: list[tuple[float, float]]) -> list[MathTex]:
+                return [
+                    _outline(
+                        _offset_label(
+                            f"[{point[0]:.3g}, {point[1]:.3g}]",
+                            color,
+                            coords.c2p(*point),
+                            _beside_tip(point, points),
+                            0.8,
+                        ),
+                        scene.theme,
+                    )
+                    for point, color in zip(points, vec_colors, strict=True)
                 ]
-                if show_labels
-                else []
-            )
-            for arrow, label in zip(arrows, labels, strict=False):
-                label.next_to(arrow.get_end(), manim.UR, buff=0.2)
 
+            arrows = VGroup(
+                *[arrow_to(v, c) for v, c in zip(vecs, vec_colors, strict=True)]
+            )
+            labels = labels_at(vecs) if show_labels else []
             scene.play(
-                *[GrowArrow(a) for a in arrows],
-                *[Write(lab) for lab in labels],
+                *[GrowArrow(arrow) for arrow in arrows],
+                *[Write(label) for label in labels],
                 run_time=1,
             )
             scene.wait(0.5)
+            if show_labels:
+                scene.play(*[manim.FadeOut(label) for label in labels], run_time=0.4)
 
-            for arrow, label in zip(arrows, labels, strict=False):
-                label.add_updater(
-                    lambda m, a=arrow: m.next_to(a.get_end(), manim.UR, buff=0.2)
-                )
+            def move_plane(mob: manim.Mobject, t: float = 1) -> None:
+                current = _matrix_at(mat, t)
+                for line, (start, end) in zip(moving_grid, segments, strict=True):
+                    line.set_points_by_ends(
+                        coords.c2p(*_apply_2x2(current, start)),
+                        coords.c2p(*_apply_2x2(current, end)),
+                    )
+                for arrow, vec, color in zip(arrows, vecs, vec_colors, strict=True):
+                    arrow.become(arrow_to(_apply_2x2(current, vec), color))
 
             scene.play(
-                plane.animate.apply_matrix(mat),
-                *[
-                    arrow.animate.put_start_and_end_on(
-                        plane.c2p(0, 0),
-                        plane.c2p(
-                            mat[0][0] * vx + mat[0][1] * vy,
-                            mat[1][0] * vx + mat[1][1] * vy,
-                        ),
-                    )
-                    for arrow, (vx, vy) in zip(arrows, vecs, strict=False)
-                ],
+                UpdateFromAlphaFunc(
+                    VGroup(moving_grid, arrows), move_plane, rate_func=manim.smooth
+                ),
                 run_time=3,
             )
-
-            for label in labels:
-                label.clear_updaters()
+            if show_labels:
+                scene.play(*[Write(lab) for lab in labels_at(images)], run_time=0.8)
             scene.wait(2)
 
         return self._render(name, build)
@@ -502,13 +633,13 @@ class _ManimBackend2D(_ManimBackendBase):
 
         if single:
             basis0 = per_space[0][0]
-            fill_colors = [span_color or SPAN_COLOR]
-            arrow_color_sets = [colors or DEFAULT_COLORS[: len(basis0)]]
+            fill_colors = [span_color or self.theme.palette[0]]
+            arrow_color_sets = [colors or list(self.theme.palette[: len(basis0)])]
             arrow_label_sets = [
                 labels or [f"b_{{{i + 1}}}" for i in range(len(basis0))]
             ]
         else:
-            fill_colors = _resolve_n_colors(colors, len(per_space), DEFAULT_COLORS)
+            fill_colors = _resolve_n_colors(colors, len(per_space), self.theme.palette)
             arrow_color_sets = [
                 [fill_colors[i]] * len(basis) for i, (basis, _) in enumerate(per_space)
             ]
@@ -523,7 +654,7 @@ class _ManimBackend2D(_ManimBackendBase):
                 range_val = _axis_range(c for v in plotted for c in (v[0], v[1]))
             else:
                 range_val = 3
-            scene.setup_axes((-range_val, range_val), (-range_val, range_val))
+            scene.setup_axes(range_val, grid)
 
             for idx, (basis, dim) in enumerate(per_space):
                 fill = fill_colors[idx]
@@ -532,7 +663,7 @@ class _ManimBackend2D(_ManimBackendBase):
                     scene.play(Create(dot))
                 elif dim == 1:
                     bx, by = float(basis[0][0]), float(basis[0][1])
-                    extent = range_val * 2
+                    extent = range_val * 3
                     scale = (
                         extent / max(abs(bx), abs(by))
                         if max(abs(bx), abs(by)) > _EPSILON
@@ -548,8 +679,8 @@ class _ManimBackend2D(_ManimBackendBase):
                     scene.play(Create(span_line), run_time=0.8)
                 elif dim == 2:
                     rect = Rectangle(
-                        width=range_val * 2 * scene.axes.x_axis.get_unit_size(),
-                        height=range_val * 2 * scene.axes.y_axis.get_unit_size(),
+                        width=2 * _FRAME_HALF_WIDTH,
+                        height=2 * _FRAME_HALF_HEIGHT,
                         color=fill,
                         fill_opacity=0.1,
                         stroke_width=0,
@@ -568,9 +699,9 @@ class _ManimBackend2D(_ManimBackendBase):
                 scene.add_vector((vec[0], vec[1]), color, tip_label)
             for start, end in overlay.gaps:
                 gap = DashedLine(
-                    scene.axes.c2p(start[0], start[1]),
-                    scene.axes.c2p(end[0], end[1]),
-                    color=MANIM_GAP_COLOR,
+                    scene.axes.c2p(*coordinates(start)),
+                    scene.axes.c2p(*coordinates(end)),
+                    color=scene.theme.text,
                 )
                 scene.play(Create(gap), run_time=0.8)
 

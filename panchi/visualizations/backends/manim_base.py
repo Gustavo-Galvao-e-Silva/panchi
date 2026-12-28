@@ -3,7 +3,9 @@ from __future__ import annotations
 import base64
 import shutil
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 try:
     import manim
@@ -14,23 +16,52 @@ except ImportError:
     raise
 
 from panchi.visualizations.backends.base import (  # noqa: F401
-    ADDITION_COLORS,
-    DEFAULT_COLORS,
-    SCALING_COLORS,
-    SPAN_COLOR,
-    TRANSFORM_COLORS,
-    TRANSFORM_COLORS_3D,
     _BaseBackend,
     _resolve_colors,
     _resolve_n_colors,
     _SpanOverlay,
 )
 
-AXIS_COLOR = manim.GREY_B
-GUIDE_COLOR = manim.GREY
-PARALLELOGRAM_COLOR = manim.BLUE_E
-MATRIX_HUD_COLOR = manim.YELLOW
-MANIM_GAP_COLOR = manim.WHITE
+
+@dataclass(frozen=True)
+class _Theme:
+    """Colors of a manim scene.
+
+    ``palette`` supplies the default vector colors, in order.
+    """
+
+    background: str
+    text: str
+    axis: str
+    grid: str
+    space: str
+    region: str
+    matrix: str
+    palette: tuple[str, ...]
+
+
+THEMES = {
+    "dark": _Theme(
+        background="#1F1B18",
+        text="#F2EDE9",
+        axis="#B8AFA8",
+        grid="#5C554F",
+        space="#5E9C99",
+        region="#5E9C99",
+        matrix="#F0C987",
+        palette=("#C4825F", "#FFC4A6", "#6CC5BF", "#E0B25F", "#B8AFA8"),
+    ),
+    "light": _Theme(
+        background="#FFFFFF",
+        text="#2D2B28",
+        axis="#6B6560",
+        grid="#D3CBC3",
+        space="#7FB0AE",
+        region="#3E7C7B",
+        matrix="#8A5A1F",
+        palette=("#805B49", "#EE8A5B", "#2F7674", "#BF8630", "#45423F"),
+    ),
+}
 
 AXIS_PADDING = 1.4
 _EPSILON = 1e-12
@@ -84,11 +115,15 @@ class _BuilderSceneMixin:
     instead of declaring a bespoke scene subclass inline.
     """
 
-    def __init__(self, builder: Callable) -> None:
+    camera: Any
+
+    def __init__(self, builder: Callable, theme: _Theme = THEMES["dark"]) -> None:
         super().__init__()
         self._builder = builder
+        self.theme = theme
 
     def construct(self) -> None:
+        self.camera.background_color = self.theme.background
         self._builder(self)
 
 
@@ -108,10 +143,12 @@ class _ManimBackendBase(_BaseBackend):
         quality: str,
         include_extra_files: bool,
         output_format: str = "mp4",
+        theme: str = "dark",
     ) -> None:
         super().__init__(save_path=save_path, quality=quality)
         self.include_extra_files = include_extra_files
         self.output_format = output_format
+        self.theme = THEMES[theme]
 
     def _configure(self, name: str) -> None:
         manim.config.quality = _QUALITY_MAP.get(self.quality, "medium_quality")
@@ -138,7 +175,7 @@ class _ManimBackendBase(_BaseBackend):
     def _render(self, name: str, builder: Callable) -> _ManimOutput:
         """Render the builder as a scene and return the saved file."""
         self._configure(name)
-        scene = self._function_scene_cls(builder)
+        scene = self._function_scene_cls(builder, self.theme)
         scene.render()
         self._cleanup()
         writer = scene.renderer.file_writer

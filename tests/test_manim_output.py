@@ -26,6 +26,20 @@ class TestOutputFormatValidation:
             Animator2D(backend="plotly", output_format="gif")
 
 
+class TestThemeValidation:
+    """theme is checked before any backend is imported."""
+
+    @pytest.mark.parametrize("cls", [Animator2D, Animator3D])
+    def test_rejected_with_matplotlib(self, cls):
+        with pytest.raises(ValueError, match="only applies to the manim backend"):
+            cls(backend="matplotlib", theme="light")
+
+    @pytest.mark.parametrize("cls", [Animator2D, Animator3D])
+    def test_unknown_theme_rejected(self, cls):
+        with pytest.raises(ValueError, match="Choose 'dark' or 'light'"):
+            cls(backend="manim", theme="sepia")
+
+
 # ==================== INLINE NOTEBOOK OUTPUT ====================
 
 _TINY_GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
@@ -67,9 +81,8 @@ class TestManimOutput:
 # ==================== ADDITION LABELS ====================
 
 
-@pytest.mark.manim
-class TestAdditionLabels:
-    """The labels of a 2D addition stay readable."""
+class _SceneLayout:
+    """Lays 2D scenes out without rendering them."""
 
     @pytest.fixture(autouse=True)
     def _manim(self, tmp_path):
@@ -77,34 +90,48 @@ class TestAdditionLabels:
         with manim.tempconfig({"media_dir": str(tmp_path)}):
             yield
 
-    def _labels(self, monkeypatch, v1, v2):
-        """Lay the scene out without rendering it, and return its labels by text."""
-        from manim import MathTex
-
+    def _lay_out(self, monkeypatch, method, *args, theme="dark", **kwargs):
+        """Return the scene and every mobject it played, in order."""
         from panchi.visualizations.backends.manim_2d import (
             _FunctionScene,
             _ManimBackend2D,
         )
 
-        labels = {}
+        played = []
+        scenes = []
 
         def lay_out(backend, name, builder):
-            scene = _FunctionScene(builder)
+            scene = _FunctionScene(builder, backend.theme)
 
             def play(*animations, **kwargs):
                 for animation in animations:
-                    mob = animation.mobject
-                    scene.add(mob)
-                    if isinstance(mob, MathTex):
-                        labels[mob.tex_string] = mob
+                    animation.begin()
+                    animation.finish()
+                    scene.add(animation.mobject)
+                    played.append(animation.mobject)
 
             monkeypatch.setattr(scene, "play", play)
             monkeypatch.setattr(scene, "wait", lambda *args, **kwargs: None)
             scene.construct()
+            scenes.append(scene)
 
         monkeypatch.setattr(_ManimBackend2D, "_render", lay_out)
-        Animator2D(backend="manim").animate_addition(Vector(v1), Vector(v2))
-        return labels
+        animator = Animator2D(backend="manim", theme=theme)
+        getattr(animator, method)(*args, **kwargs)
+        return scenes[0], played
+
+
+@pytest.mark.manim
+class TestAdditionLabels(_SceneLayout):
+    """The labels of a 2D addition stay readable."""
+
+    def _labels(self, monkeypatch, v1, v2):
+        from manim import MathTex
+
+        _, played = self._lay_out(
+            monkeypatch, "animate_addition", Vector(v1), Vector(v2)
+        )
+        return {mob.tex_string: mob for mob in played if isinstance(mob, MathTex)}
 
     @pytest.mark.parametrize(
         ("v1", "v2"),
@@ -131,6 +158,84 @@ class TestAdditionLabels:
     )
     def test_degenerate_additions_are_labelled(self, monkeypatch, v1, v2):
         assert "v_1 + v_2" in self._labels(monkeypatch, v1, v2)
+
+
+# ==================== TRANSFORM SCENES ====================
+
+
+@pytest.mark.manim
+class TestTransformScene(_SceneLayout):
+    """The 2D transform ends on the image of the plane and stays in frame."""
+
+    def _final_labels(self, played, count):
+        from manim import MathTex
+
+        labels = [mob for mob in played if isinstance(mob, MathTex)]
+        return labels[-count:]
+
+    def test_labels_end_on_image_coordinates(self, monkeypatch):
+        _, played = self._lay_out(
+            monkeypatch,
+            "animate_transform",
+            Matrix([[1, 0], [0, 2]]),
+            vectors=[Vector([1, 3]), Vector([3, 1])],
+        )
+        labels = self._final_labels(played, 2)
+        assert [label.tex_string for label in labels] == ["[1, 6]", "[3, 2]"]
+        for label in labels:
+            assert abs(label.get_x()) + label.width / 2 <= 64 / 9
+            assert abs(label.get_y()) + label.height / 2 <= 4
+
+    @pytest.mark.parametrize("entries", [[[1, 0], [0, 0]], [[0, 0], [0, 0]]])
+    def test_singular_matrices(self, monkeypatch, entries):
+        _, played = self._lay_out(monkeypatch, "animate_transform", Matrix(entries))
+        assert self._final_labels(played, 1)[0].tex_string == "[0, 0]"
+
+    def test_theme_sets_the_background(self, monkeypatch):
+        from panchi.visualizations.backends.manim_base import THEMES
+
+        for theme in ("dark", "light"):
+            scene, _ = self._lay_out(
+                monkeypatch, "animate_transform", Matrix([[1, 1], [0, 1]]), theme=theme
+            )
+            assert scene.camera.background_color == THEMES[theme].background
+
+
+@pytest.mark.manim
+class TestTransformGeometry:
+    """The path from the identity to the matrix, and the grid that covers it."""
+
+    @pytest.fixture(autouse=True)
+    def _manim(self):
+        pytest.importorskip("manim")
+
+    @pytest.mark.parametrize(
+        "entries",
+        [[[0, -1], [1, 0]], [[-1, 0], [0, -1]], [[1, 1], [0, 1]], [[2, 0], [0, 3]]],
+    )
+    def test_path_runs_from_identity_to_matrix(self, entries):
+        from panchi.visualizations.backends.manim_2d import _matrix_at
+
+        for t, expected in ((0, [[1, 0], [0, 1]]), (1, entries)):
+            for row, expected_row in zip(_matrix_at(entries, t), expected, strict=True):
+                assert row == pytest.approx(expected_row)
+
+    @pytest.mark.parametrize("entries", [[[0, -1], [1, 0]], [[-1, 0], [0, -1]]])
+    def test_rotation_keeps_lengths(self, entries):
+        from panchi.visualizations.backends.manim_2d import _matrix_at
+
+        halfway = _matrix_at(entries, 0.5)
+        assert halfway[0][0] ** 2 + halfway[1][0] ** 2 == pytest.approx(1)
+
+    def test_grid_covers_the_frame_after_a_shear(self):
+        from panchi.visualizations.backends.manim_2d import _covering_extent
+
+        assert _covering_extent([[1, 1], [0, 1]], 6, 3) >= 9
+
+    def test_grid_extent_is_capped(self):
+        from panchi.visualizations.backends.manim_2d import _covering_extent
+
+        assert _covering_extent([[0.001, 0], [0, 1]], 6, 3) == 40
 
 
 # ==================== REAL RENDERS ====================

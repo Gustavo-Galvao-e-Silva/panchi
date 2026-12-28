@@ -28,6 +28,7 @@ def _build_backend(
     figsize: tuple[int, int],
     include_extra_files: bool,
     output_format: str | None,
+    theme: str | None,
 ):
     """Construct a 2D or 3D backend from the facade's constructor arguments."""
     if backend == "matplotlib":
@@ -36,6 +37,8 @@ def _build_backend(
                 "output_format only applies to the manim backend. matplotlib "
                 "already saves animations as .gif and still plots as .png."
             )
+        if theme is not None:
+            raise ValueError("theme only applies to the manim backend.")
         if dims == 2:
             from panchi.visualizations.backends.matplotlib_2d import (
                 _MatplotlibBackend2D as backend_class,
@@ -50,6 +53,8 @@ def _build_backend(
             raise ValueError(
                 f"Unknown output_format {output_format!r}. Choose 'mp4' or 'gif'."
             )
+        if theme not in (None, "dark", "light"):
+            raise ValueError(f"Unknown theme {theme!r}. Choose 'dark' or 'light'.")
         if dims == 2:
             from panchi.visualizations.backends.manim_2d import (
                 _ManimBackend2D as backend_class,
@@ -58,11 +63,12 @@ def _build_backend(
             from panchi.visualizations.backends.manim_3d import (
                 _ManimBackend3D as backend_class,
             )
-        return backend_class(
+        return backend_class(  # type: ignore[call-arg]
             save_path=save_path or Path("./media"),
             quality=quality,
             include_extra_files=include_extra_files,
             output_format=output_format or "mp4",
+            theme=theme or "dark",
         )
     raise ValueError(f"Unknown backend '{backend}'. Choose 'matplotlib' or 'manim'.")
 
@@ -137,6 +143,7 @@ class _Animator:
         figsize: tuple[int, int] = (8, 8),
         include_extra_files: bool = False,
         output_format: str | None = None,
+        theme: str | None = None,
     ) -> None:
         resolved_path = Path(save_path) if save_path else None
         self._backend = _build_backend(
@@ -147,6 +154,7 @@ class _Animator:
             figsize,
             include_extra_files,
             output_format,
+            theme,
         )
         self.backend = backend
 
@@ -693,6 +701,9 @@ class Animator2D(_Animator):
         ``"mp4"`` (default) or ``"gif"`` (manim only). With the manim
         backend every method returns the saved file, which plays inline
         when it is the last value in a Jupyter cell.
+    theme : str, optional
+        ``"dark"`` (default) or ``"light"`` (manim only). Sets the background
+        and the default colors.
 
     Examples
     --------
@@ -731,6 +742,9 @@ class Animator3D(_Animator):
         ``"mp4"`` (default) or ``"gif"`` (manim only). With the manim
         backend every method returns the saved file, which plays inline
         when it is the last value in a Jupyter cell.
+    theme : str, optional
+        ``"dark"`` (default) or ``"light"`` (manim only). Sets the background
+        and the default colors.
 
     Examples
     --------
