@@ -71,6 +71,7 @@ nav:
     - Rich Display: user-guide/rich-display.md
   - Worked Examples:
     - Diagonalization: worked-examples/diagonalization.md
+    - Column Space Membership: worked-examples/column-space-membership.md
   - API Reference:
     - panchi: api/panchi.md
     - panchi.algorithms: api/algorithms.md
