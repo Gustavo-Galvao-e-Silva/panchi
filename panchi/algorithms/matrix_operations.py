@@ -408,7 +408,7 @@ def cofactor_expansion(
         )
     if along not in ("row", "column"):
         raise ValueError(f"along must be 'row' or 'column'. Got {along!r}.")
-    if not isinstance(index, int):
+    if isinstance(index, bool) or not isinstance(index, int):
         raise TypeError(f"index must be an integer. Got {type(index).__name__}.")
     if not (0 <= index < n):
         raise ValueError(

@@ -133,9 +133,12 @@ class Matrix:
 
     def _validate_element_index(self, index: tuple) -> tuple[int, int]:
         """Validate an (i, j) element index and return it as a pair of ints."""
-        if len(index) != 2 or not all(isinstance(k, int) for k in index):
+        if len(index) != 2 or not all(
+            isinstance(k, int) and not isinstance(k, bool) for k in index
+        ):
             raise TypeError(
-                f"Element indices must be an (int, int) pair. Got {index!r}."
+                f"Element indices must be an (int, int) pair. "
+                f"Got {tuple(type(k).__name__ for k in index)!r}."
             )
         return index
 
@@ -179,7 +182,7 @@ class Matrix:
             i, j = self._validate_element_index(index)
             return self.data[i][j]
 
-        if not isinstance(index, int):
+        if isinstance(index, bool) or not isinstance(index, int):
             raise TypeError(
                 f"Matrix indices must be an integer or an (int, int) pair. "
                 f"Got {type(index).__name__}."
@@ -237,7 +240,7 @@ class Matrix:
                 ) from None
             return
 
-        if not isinstance(index, int):
+        if isinstance(index, bool) or not isinstance(index, int):
             raise TypeError(
                 f"Matrix indices must be an integer or an (int, int) pair. "
                 f"Got {type(index).__name__}."
