@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+from math import hypot
+from typing import Any
+
 import manim
 from manim import (
     Arrow,
@@ -103,6 +107,46 @@ def _label(
     return mob
 
 
+def _unit(v: Sequence[float]) -> tuple[float, float]:
+    """Unit vector along ``v``, or ``(0, 0)`` when ``v`` has no direction."""
+    length = hypot(v[0], v[1])
+    if length < _EPSILON:
+        return (0.0, 0.0)
+    return (v[0] / length, v[1] / length)
+
+
+def _offset_label(
+    text: str,
+    color: str,
+    point: Any,
+    direction: Sequence[float],
+    scale: float = 0.9,
+    buff: float = 0.2,
+) -> MathTex:
+    """Build a ``MathTex`` label that clears ``point`` along ``direction``."""
+    mob: MathTex = MathTex(text, color=color).scale(scale)
+    dx, dy = _unit(direction)
+    if dx == 0 and dy == 0:
+        dy = 1.0
+    offset = (abs(dx) * mob.width + abs(dy) * mob.height) / 2 + buff
+    mob.move_to(point + offset * (dx * manim.RIGHT + dy * manim.UP))
+    return mob
+
+
+def _outward_normal(v1: Sequence[float], v2: Sequence[float]) -> tuple[float, float]:
+    """Normal of ``v2`` pointing out of the parallelogram, from the side at ``v1``."""
+    normal = (v2[1], -v2[0])
+    if normal[0] * v1[0] + normal[1] * v1[1] < 0:
+        return (-normal[0], -normal[1])
+    return normal
+
+
+def _past_shared_tip(v1: Sequence[float], v2: Sequence[float]) -> tuple[float, float]:
+    """Direction leaving the tip where two arrows along ``v1`` and ``v2`` meet."""
+    u1, u2 = _unit(v1), _unit(v2)
+    return (u1[0] + u2[0], u1[1] + u2[1])
+
+
 class _VectorScene(Scene):
     """Shared base scene with coordinate-plane setup and a vector-drawing helper."""
 
@@ -151,6 +195,7 @@ class _VectorScene(Scene):
         label: str | None = None,
         *,
         start=(0, 0),
+        label_at=None,
         label_dir=None,
         stroke_width: float = 6,
         label_scale: float = 0.9,
@@ -160,14 +205,19 @@ class _VectorScene(Scene):
     ) -> tuple[Arrow, MathTex | None]:
         """Grow an arrow (optionally from a non-origin ``start``) with a label.
 
-        ``label_dir`` chooses the quadrant the label is nudged toward; it
-        defaults to ``coords`` but can differ when an arrow is drawn shifted
-        (e.g. the tip-to-tail second vector in an addition).
+        The label sits near the arrow's tip. Pass ``label_dir`` to push it off in
+        an exact direction instead, from the data-space point ``label_at`` (the
+        tip by default). In an addition, this keeps the tip-to-tail second vector
+        and the sum, which share a tip, from sharing a label position.
         """
         arrow = _arrow(self.axes, start, coords, color, stroke_width)
         label_mob = None
         if label is not None:
-            label_mob = _label(label, color, arrow, label_dir or coords, label_scale)
+            if label_dir is None:
+                label_mob = _label(label, color, arrow, coords, label_scale)
+            else:
+                point = self.axes.c2p(*(label_at or coords))
+                label_mob = _offset_label(label, color, point, label_dir, label_scale)
 
         if opacity != 1.0:
             arrow.set_opacity(opacity)
@@ -228,9 +278,9 @@ class _ManimBackend2D(_ManimBackendBase):
     ) -> _ManimOutput:
         color_v1, color_v2, color_result = _resolve_colors(colors, ADDITION_COLORS)
 
-        v1c = (v1[0], v1[1])
-        v2c = (v2[0], v2[1])
-        result = (v1[0] + v2[0], v1[1] + v2[1])
+        v1c = (float(v1[0]), float(v1[1]))
+        v2c = (float(v2[0]), float(v2[1]))
+        result = (v1c[0] + v2c[0], v1c[1] + v2c[1])
 
         def build(scene: _VectorScene) -> None:
             range_val = _axis_range((*v1c, *v2c, *result))
@@ -247,7 +297,8 @@ class _ManimBackend2D(_ManimBackendBase):
                 color_v2,
                 r"v_2",
                 start=v1c,
-                label_dir=v2c,
+                label_at=(v1c[0] + v2c[0] / 2, v1c[1] + v2c[1] / 2),
+                label_dir=_outward_normal(v1c, v2c),
                 stroke_width=7,
                 run_time=1.2,
                 wait=0.5,
@@ -288,6 +339,7 @@ class _ManimBackend2D(_ManimBackendBase):
                 result,
                 color_result,
                 r"v_1 + v_2",
+                label_dir=_past_shared_tip(v2c, result),
                 stroke_width=8,
                 label_scale=1.0,
                 run_time=1.5,

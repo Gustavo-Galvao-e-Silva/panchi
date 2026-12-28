@@ -64,6 +64,75 @@ class TestManimOutput:
         assert repr(output) == f"ManimOutput('{path}')"
 
 
+# ==================== ADDITION LABELS ====================
+
+
+@pytest.mark.manim
+class TestAdditionLabels:
+    """The labels of a 2D addition stay readable."""
+
+    @pytest.fixture(autouse=True)
+    def _manim(self, tmp_path):
+        manim = pytest.importorskip("manim")
+        with manim.tempconfig({"media_dir": str(tmp_path)}):
+            yield
+
+    def _labels(self, monkeypatch, v1, v2):
+        """Lay the scene out without rendering it, and return its labels by text."""
+        from manim import MathTex
+
+        from panchi.visualizations.backends.manim_2d import (
+            _FunctionScene,
+            _ManimBackend2D,
+        )
+
+        labels = {}
+
+        def lay_out(backend, name, builder):
+            scene = _FunctionScene(builder)
+
+            def play(*animations, **kwargs):
+                for animation in animations:
+                    mob = animation.mobject
+                    scene.add(mob)
+                    if isinstance(mob, MathTex):
+                        labels[mob.tex_string] = mob
+
+            monkeypatch.setattr(scene, "play", play)
+            monkeypatch.setattr(scene, "wait", lambda *args, **kwargs: None)
+            scene.construct()
+
+        monkeypatch.setattr(_ManimBackend2D, "_render", lay_out)
+        Animator2D(backend="manim").animate_addition(Vector(v1), Vector(v2))
+        return labels
+
+    @pytest.mark.parametrize(
+        ("v1", "v2"),
+        [
+            ([3, 1], [1, 3]),
+            ([-3, 2], [1, 3]),
+            ([3, -4], [0, 2]),
+            ([4, -1], [0, 1]),
+            ([-1, -1], [3, 0]),
+        ],
+    )
+    def test_sum_label_does_not_overlap_moved_v2(self, monkeypatch, v1, v2):
+        labels = self._labels(monkeypatch, v1, v2)
+        moved, total = labels["v_2"], labels["v_1 + v_2"]
+        apart_x = abs(moved.get_x() - total.get_x()) >= (moved.width + total.width) / 2
+        apart_y = (
+            abs(moved.get_y() - total.get_y()) >= (moved.height + total.height) / 2
+        )
+        assert apart_x or apart_y
+
+    @pytest.mark.parametrize(
+        ("v1", "v2"),
+        [([1, 1], [2, 2]), ([2, 1], [-2, -1]), ([2, 1], [0, 0]), ([0, 0], [1, 2])],
+    )
+    def test_degenerate_additions_are_labelled(self, monkeypatch, v1, v2):
+        assert "v_1 + v_2" in self._labels(monkeypatch, v1, v2)
+
+
 # ==================== REAL RENDERS ====================
 
 
