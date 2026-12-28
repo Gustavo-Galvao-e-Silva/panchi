@@ -88,10 +88,17 @@ figure.viz {
   margin: 1.6rem auto;
 }
 
-figure.viz img {
+figure.viz img,
+figure.viz video {
   max-width: 100%;
   height: auto;
   border-radius: 8px;
+}
+
+/* Each clip is rendered once per color scheme */
+[data-md-color-scheme="default"] figure.viz .viz-dark,
+[data-md-color-scheme="slate"] figure.viz .viz-light {
+  display: none;
 }
 
 figure.viz figcaption {

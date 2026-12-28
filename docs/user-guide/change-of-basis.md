@@ -19,8 +19,9 @@ print(B)
 ```
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/change_of_basis.gif" alt="A coordinate grid deforming so the standard basis vectors land on the columns of the basis matrix">
-  <figcaption><code>Animator2D().animate_transform(B)</code>, the basis matrix <code>B</code> acting on the plane. Its columns are the new basis vectors, so the grid shows what the coordinates mean.</figcaption>
+  <video class="viz-light" src="../../assets/viz/change_of_basis_light.mp4" aria-label="A coordinate grid deforming so the standard basis vectors land on the columns of the basis matrix" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/change_of_basis_dark.mp4" aria-label="A coordinate grid deforming so the standard basis vectors land on the columns of the basis matrix" autoplay loop muted playsinline></video>
+  <figcaption><code>animate_transform(B)</code>, the basis matrix <code>B</code> acting on the plane. Its columns are the new basis vectors, so the grid shows what the coordinates mean.</figcaption>
 </figure>
 
 The columns of `B` are where the standard basis vectors land, so multiplying by `B` converts coordinates in the new basis into standard coordinates. To go the other way, write `[v]_B` for the coordinates of `v` in the new basis and solve `B @ [v]_B == v`:

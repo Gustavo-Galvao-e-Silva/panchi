@@ -59,7 +59,8 @@ print(A @ v)   # [1, 3]
 Geometrically, multiplying by a matrix *is* a transformation of space. The matrix below stretches the plane by 2 along x and 3 along y — every point moves, and the basis vectors land on the matrix's columns:
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/matrix_scale.gif" alt="A coordinate grid stretching by 2 horizontally and 3 vertically under a diagonal matrix">
+  <video class="viz-light" src="../../assets/viz/matrix_scale_light.mp4" aria-label="A coordinate grid stretching by 2 horizontally and 3 vertically under a diagonal matrix" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/matrix_scale_dark.mp4" aria-label="A coordinate grid stretching by 2 horizontally and 3 vertically under a diagonal matrix" autoplay loop muted playsinline></video>
   <figcaption><code>Matrix([[2, 0], [0, 3]])</code> acting on the plane. See <a href="../transformations/">Linear Transformations</a> for more.</figcaption>
 </figure>
 

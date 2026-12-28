@@ -38,6 +38,7 @@ The `backend` parameter selects which rendering engine to use. Manim is only imp
 | `figsize`   | `(8, 8)`        | Figure size in inches (matplotlib only) |
 | `include_extra_files` | `False` | Keep manim's scratch directories next to the output (manim only) |
 | `output_format` | `None` | `"mp4"` (the default) or `"gif"` (manim only) |
+| `theme` | `None` | `"dark"` (the default) or `"light"`: background and default colors (manim only) |
 
 When `save_path` is set, static plots are saved as `.png` and animations as `.gif` (matplotlib). The manim backend saves every method as `.mp4`, or as `.gif` with `output_format="gif"`.
 
@@ -81,7 +82,8 @@ The animation shows v1 drawn first, then v2 growing from the origin and from v1'
 Optional parameters: `frames`, `interval` (milliseconds between frames), `name`, and `colors` (up to three, for `[v1, v2, v1 + v2]`).
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/addition.gif" alt="Example output: two vectors added tip-to-tail">
+  <video class="viz-light" src="../../assets/viz/addition_light.mp4" aria-label="Example output: two vectors added tip-to-tail" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/addition_dark.mp4" aria-label="Example output: two vectors added tip-to-tail" autoplay loop muted playsinline></video>
   <figcaption>Example output.</figcaption>
 </figure>
 
@@ -100,7 +102,8 @@ The vector smoothly stretches (or shrinks, or flips for negative factors) from i
 Optional parameters: `frames`, `interval`, `name`, and `colors` (up to two, for `[original, scaled]`).
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/scaling.gif" alt="Example output: a vector stretching to twice its length">
+  <video class="viz-light" src="../../assets/viz/scaling_light.mp4" aria-label="Example output: a vector stretching to twice its length" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/scaling_dark.mp4" aria-label="Example output: a vector stretching to twice its length" autoplay loop muted playsinline></video>
   <figcaption>Example output.</figcaption>
 </figure>
 
@@ -126,6 +129,8 @@ The animation shows:
 1. The standard basis vectors e1 and e2 on a coordinate grid
 2. The entire grid smoothly morphing from the identity to the target transformation
 3. Labels updating to show each vector's coordinates after the transformation
+
+With manim, a rotation turns through its angle. Every other matrix moves each point along a straight line.
 
 By default the standard basis is transformed. Pass `vectors` to watch your own vectors slide from `v` to `matrix @ v` — useful for seeing where a specific vector lands:
 
@@ -154,7 +159,8 @@ animator.animate_transform(
 `show_matrix` hides the matrix in the corner (the matplotlib 2D backend never draws one). `show_labels` hides the tip labels (the 3D backends have none).
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/transform_shear.gif" alt="Example output: a coordinate grid shearing">
+  <video class="viz-light" src="../../assets/viz/transform_shear_light.mp4" aria-label="Example output: a coordinate grid shearing" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/transform_shear_dark.mp4" aria-label="Example output: a coordinate grid shearing" autoplay loop muted playsinline></video>
   <figcaption>Example output — a horizontal shear.</figcaption>
 </figure>
 
@@ -314,6 +320,20 @@ animator.animate_transform(Matrix([[0, -1], [1, 0]]), name="rotation")
 
 The `name` parameter controls the filename (without extension). If omitted, it defaults to the method name (e.g. `"plot_vectors"`, `"animate_transform"`).
 
+### Light and dark manim clips
+
+`theme` sets the background and the default colors, so a clip can match the page or slide it goes on. The animations on this site were rendered once with each theme:
+
+```python
+for theme in ["dark", "light"]:
+    animator = Animator2D(
+        backend="manim", save_path="./output", quality="high", theme=theme
+    )
+    animator.animate_transform(Matrix([[1, 1], [0, 1]]), name=f"shear_{theme}")
+```
+
+Any `colors` you pass are used as they are in both themes.
+
 ### manim as GIFs
 
 GIFs embed anywhere a video can't: READMEs, slides, LMS pages, chat. Ask manim for one with `output_format`:
@@ -387,7 +407,8 @@ animator.animate_addition(Vector([3, 1, 0]), Vector([1, 2, 3]))
 Draws v1, then v2 growing tip-to-tail from v1, and finally the result — with the parallelogram spanned by v1 and v2 shown as a translucent face. Same `frames`, `interval`, `name`, and `colors` (`[v1, v2, v1 + v2]`) options as in 2D.
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/addition_3d.gif" alt="Example output: two 3D vectors added tip-to-tail">
+  <video class="viz-light" src="../../assets/viz/addition_3d_light.mp4" aria-label="Example output: two 3D vectors added tip-to-tail" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/addition_3d_dark.mp4" aria-label="Example output: two 3D vectors added tip-to-tail" autoplay loop muted playsinline></video>
   <figcaption>Example output.</figcaption>
 </figure>
 
@@ -400,14 +421,15 @@ animator.animate_scaling(Vector([2, 1, 1]), scale_factor=2.0)
 The vector stretches, shrinks, or flips in R³ exactly as in the 2D case. Options: `frames`, `interval`, `name`, and `colors` (`[original, scaled]`).
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/scaling_3d.gif" alt="Example output: a 3D vector stretching to twice its length">
+  <video class="viz-light" src="../../assets/viz/scaling_3d_light.mp4" aria-label="Example output: a 3D vector stretching to twice its length" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/scaling_3d_dark.mp4" aria-label="Example output: a 3D vector stretching to twice its length" autoplay loop muted playsinline></video>
   <figcaption>Example output.</figcaption>
 </figure>
 
 ### Animating linear transformations
 
 ```python
-# rotate 45° about the z-axis
+# rotate 45° about the z-axis, stretching x and y by √2
 animator.animate_transform(Matrix([[1, -1, 0], [1, 1, 0], [0, 0, 1]]))
 ```
 
@@ -423,8 +445,9 @@ animator.animate_transform(
 Only **3x3** matrices are supported — a `ValueError` is raised for other shapes. Options: `vectors`, `frames`, `interval`, `name`, `colors` (one per transformed vector, cycling if fewer are supplied), and `show_matrix`. `show_labels` is accepted too, but has no effect because 3D tips are never labelled.
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/transform_3d.gif" alt="Example output: the unit cube morphing under a 3x3 matrix">
-  <figcaption>Example output — a rotation about the z-axis.</figcaption>
+  <video class="viz-light" src="../../assets/viz/transform_3d_light.mp4" aria-label="Example output: the three standard basis vectors moving to the columns of a 3x3 matrix" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/transform_3d_dark.mp4" aria-label="Example output: the three standard basis vectors moving to the columns of a 3x3 matrix" autoplay loop muted playsinline></video>
+  <figcaption>Example output — a 45° rotation about the z-axis that also stretches x and y by √2.</figcaption>
 </figure>
 
 ### Visualizing spans

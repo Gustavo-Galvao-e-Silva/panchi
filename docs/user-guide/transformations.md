@@ -5,7 +5,8 @@ A matrix is not just a grid of numbers — it is a function. When you multiply a
 panchi makes this concrete. Here is a 90° rotation applied to the whole plane — watch the basis vectors carry the grid with them:
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/transform_rotation.gif" alt="A coordinate grid rotating 90 degrees, with the basis vectors following the rotation">
+  <video class="viz-light" src="../../assets/viz/transform_rotation_light.mp4" aria-label="A coordinate grid rotating 90 degrees, with the basis vectors following the rotation" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/transform_rotation_dark.mp4" aria-label="A coordinate grid rotating 90 degrees, with the basis vectors following the rotation" autoplay loop muted playsinline></video>
   <figcaption><code>animate_transform(Matrix([[0, -1], [1, 0]]))</code> — a quarter-turn. The columns of the matrix are exactly where the basis vectors land.</figcaption>
 </figure>
 

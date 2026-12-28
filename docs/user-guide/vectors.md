@@ -49,12 +49,14 @@ All operations return a new `Vector` and leave the original unchanged.
 Addition places the two arrows tip-to-tail; scalar multiplication stretches an arrow along its own direction:
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/addition.gif" alt="Animation of adding two vectors tip-to-tail to produce their sum">
+  <video class="viz-light" src="../../assets/viz/addition_light.mp4" aria-label="Animation of adding two vectors tip-to-tail to produce their sum" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/addition_dark.mp4" aria-label="Animation of adding two vectors tip-to-tail to produce their sum" autoplay loop muted playsinline></video>
   <figcaption><code>animate_addition(Vector([3, 1]), Vector([1, 3]))</code></figcaption>
 </figure>
 
 <figure class="viz" markdown="span">
-  <img src="../../assets/viz/scaling.gif" alt="Animation of a vector stretching to twice its length under scalar multiplication">
+  <video class="viz-light" src="../../assets/viz/scaling_light.mp4" aria-label="Animation of a vector stretching to twice its length under scalar multiplication" autoplay loop muted playsinline></video>
+  <video class="viz-dark" src="../../assets/viz/scaling_dark.mp4" aria-label="Animation of a vector stretching to twice its length under scalar multiplication" autoplay loop muted playsinline></video>
   <figcaption><code>animate_scaling(Vector([2, 1]), scale_factor=2.0)</code></figcaption>
 </figure>
 
