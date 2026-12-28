@@ -12,7 +12,7 @@ from panchi.algorithms.results import (
     Solution,
 )
 from panchi.algorithms.row_operations import RowOperation, RowSwap
-from panchi.primitives.factories import identity
+from panchi.primitives.factories import _is_int, identity
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
@@ -462,10 +462,7 @@ def determinant_by_reduction(matrix: Matrix) -> DeterminantReduction:
     """
     _require_square_matrix(matrix, "determinant")
     exact = Matrix(
-        [
-            [Fraction(x) if isinstance(x, int) else x for x in row]
-            for row in matrix.to_list()
-        ]
+        [[Fraction(x) if _is_int(x) else x for x in row] for row in matrix.to_list()]
     )
     reduction = ref(exact)
     swaps = sum(1 for step in reduction.steps if isinstance(step, RowSwap))
