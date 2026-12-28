@@ -153,6 +153,21 @@ class Polynomial:
         return self.coefficients == other_poly.coefficients
 
     def __hash__(self) -> int:
+        """
+        Return a hash consistent with equality.
+
+        A constant polynomial equals, and hashes like, its constant.
+
+        Examples
+        --------
+        >>> p = Polynomial([3])
+        >>> p == 3
+        True
+        >>> len({p, 3})
+        1
+        """
+        if self.degree == 0:
+            return hash(self.coefficients[0])
         return hash(tuple(self.coefficients))
 
     def divide_by_root(self, root: Scalar) -> tuple[Polynomial, Scalar]:
