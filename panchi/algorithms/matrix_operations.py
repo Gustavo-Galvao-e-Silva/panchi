@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 from panchi.algorithms.decompositions import lu
 from panchi.algorithms.reductions import ref, rref
 from panchi.algorithms.results import (

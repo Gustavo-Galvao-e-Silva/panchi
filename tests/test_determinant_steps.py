@@ -15,6 +15,7 @@ from panchi.algorithms import (
     solve,
 )
 from panchi.primitives import Matrix, Vector, identity
+from panchi.symbolic import QuadraticNumber
 
 
 def _random_matrices(count: int = 25, seed: int = 7) -> list[Matrix]:
@@ -168,6 +169,82 @@ class TestDeterminantByReduction:
         latex = determinant_by_reduction(Matrix([[0, 2], [3, 4]]))._repr_latex_()
         assert "(-1)^{1}" in latex
         assert "&= -6" in latex
+
+
+class TestDeterminantByReductionExactness:
+    """Test that determinant_by_reduction keeps exact entries exact (issue #238)."""
+
+    @pytest.mark.parametrize(
+        "rows, expected",
+        [
+            ([[1, 2], [3, 4]], -2),
+            ([[3, 1], [1, 2]], 5),
+            ([[0, 3, 1], [3, 1, 2], [1, 2, 5]], -34),
+            ([[3, 1], [1, Fraction(1, 2)]], Fraction(1, 2)),
+        ],
+    )
+    def test_int_and_fraction_entries_give_exact_determinant(self, rows, expected):
+        result = determinant_by_reduction(Matrix(rows)).determinant
+        assert result == expected
+        assert isinstance(result, (int, Fraction))
+
+    def test_large_ints_do_not_lose_digits(self):
+        matrix = Matrix([[10**17, 1], [1, 1]])
+        assert determinant_by_reduction(matrix).determinant == 10**17 - 1
+
+    def test_int_diagonal_and_steps_are_exact(self):
+        result = determinant_by_reduction(Matrix([[3, 1], [1, 2]]))
+        assert result.diagonal == [3, Fraction(5, 3)]
+        assert [step.scalar for step in result.reduction.steps] == [Fraction(-1, 3)]
+
+    def test_singular_int_matrix_is_exactly_zero(self):
+        result = determinant_by_reduction(Matrix([[3, 1, 4], [1, 5, 9], [4, 6, 13]]))
+        assert result.determinant == 0
+        assert isinstance(result.determinant, (int, Fraction))
+
+    def test_matches_determinant_on_random_int_matrices(self):
+        rng = random.Random(238)
+        for _ in range(25):
+            n = rng.randint(2, 4)
+            matrix = Matrix([[rng.randint(-9, 9) for _ in range(n)] for _ in range(n)])
+            result = determinant_by_reduction(matrix).determinant
+            assert result == determinant(matrix)
+            assert isinstance(result, (int, Fraction))
+
+    def test_input_matrix_is_not_modified(self):
+        matrix = Matrix([[1, 2], [3, 4]])
+        result = determinant_by_reduction(matrix)
+        assert result.original is matrix
+        assert all(type(value) is int for row in matrix.to_list() for value in row)
+
+    def test_quadratic_number_entries_stay_exact(self):
+        matrix = Matrix([[QuadraticNumber(1, 1, 2), 1], [1, 2]])
+        result = determinant_by_reduction(matrix).determinant
+        assert result == QuadraticNumber(1, 2, 2)
+
+    def test_float_entries_stay_float(self):
+        result = determinant_by_reduction(Matrix([[0.1, 0.2], [0.3, 0.4]])).determinant
+        assert isinstance(result, float)
+        assert result == pytest.approx(-0.02)
+
+    @pytest.mark.parametrize(
+        "rows, expected",
+        [
+            ([[2, 0.5], [1, 3]], 5.5),
+            ([[2, 0.5], [Fraction(1, 3), 3]], 35 / 6),
+            ([[Fraction(1, 2), 1, 0.5], [1, 3, 2], [0, 1, 4]], 1.5),
+        ],
+    )
+    def test_mixed_entries_give_float_determinant(self, rows, expected):
+        result = determinant_by_reduction(Matrix(rows)).determinant
+        assert isinstance(result, float)
+        assert result == pytest.approx(expected)
+
+    def test_mixed_entries_stay_exact_when_floats_miss_the_diagonal(self):
+        matrix = Matrix([[2, 0.5], [0, Fraction(1, 3)]])
+        result = determinant_by_reduction(matrix).determinant
+        assert result == Fraction(2, 3)
+        assert isinstance(result, Fraction)
 
 
 # ==================== ADJUGATE ====================
