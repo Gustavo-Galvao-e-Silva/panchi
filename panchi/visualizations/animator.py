@@ -20,6 +20,17 @@ from panchi.visualizations.backends.reduction_plan import build_reduction_plan
 _ON_PLANE_TOLERANCE = 1e-12
 
 
+def _validate_quality(backend: str, quality: str) -> None:
+    """Check the selected backend's presets before importing it."""
+    choices = ["low", "medium", "high"]
+    if backend == "manim":
+        choices.append("production")
+    if quality not in choices:
+        raise ValueError(
+            f"Unknown quality {quality!r} for {backend}. Choose from {', '.join(choices)}."
+        )
+
+
 def _build_backend(
     backend: str,
     dims: int,
@@ -36,6 +47,7 @@ def _build_backend(
                 "output_format only applies to the manim backend. matplotlib "
                 "already saves animations as .gif and still plots as .png."
             )
+        _validate_quality(backend, quality)
         if dims == 2:
             from panchi.visualizations.backends.matplotlib_2d import (
                 _MatplotlibBackend2D as backend_class,
@@ -50,6 +62,7 @@ def _build_backend(
             raise ValueError(
                 f"Unknown output_format {output_format!r}. Choose 'mp4' or 'gif'."
             )
+        _validate_quality(backend, quality)
         if dims == 2:
             from panchi.visualizations.backends.manim_2d import (
                 _ManimBackend2D as backend_class,
@@ -694,6 +707,12 @@ class Animator2D(_Animator):
         backend every method returns the saved file, which plays inline
         when it is the last value in a Jupyter cell.
 
+    Raises
+    ------
+    ValueError
+        If the backend is unknown or the selected backend does not support
+        the requested quality or output format.
+
     Examples
     --------
     >>> from panchi import Vector, Matrix
@@ -731,6 +750,12 @@ class Animator3D(_Animator):
         ``"mp4"`` (default) or ``"gif"`` (manim only). With the manim
         backend every method returns the saved file, which plays inline
         when it is the last value in a Jupyter cell.
+
+    Raises
+    ------
+    ValueError
+        If the backend is unknown or the selected backend does not support
+        the requested quality or output format.
 
     Examples
     --------
