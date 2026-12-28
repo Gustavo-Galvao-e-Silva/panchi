@@ -212,7 +212,7 @@ def determinant_lu(matrix: Matrix) -> float:
     Compute the determinant of a square matrix using LU decomposition.
 
     Deprecated since 3.1.0. Use ``determinant`` or the exact
-    ``determinant_by_reduction`` instead. Removed in 4.0.
+    ``determinant_by_reduction`` instead. Will be removed in 4.0.
 
     Factors the matrix into P, L, and U with row swaps, then
     multiplies the main diagonal entries of U by the parity of the
@@ -457,7 +457,13 @@ def determinant_by_reduction(matrix: Matrix) -> DeterminantReduction:
     -6
     """
     _require_square_matrix(matrix, "determinant")
-    reduction = ref(matrix)
+    exact = Matrix(
+        [
+            [Fraction(x) if isinstance(x, int) else x for x in row]
+            for row in matrix.to_list()
+        ]
+    )
+    reduction = ref(exact)
     swaps = sum(1 for step in reduction.steps if isinstance(step, RowSwap))
     return DeterminantReduction(matrix, reduction, swaps)
 
