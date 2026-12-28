@@ -26,11 +26,3 @@ def _require_non_empty_matrix(matrix: Matrix) -> None:
         raise ValueError(
             f"Expected a non-empty matrix, but got {matrix.rows}×{matrix.cols}."
         )
-
-
-def _entry_is_valid_int(x: int) -> bool:
-    """
-    later nerds
-    """
-
-    return isinstance(x, int)
