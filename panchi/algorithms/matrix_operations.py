@@ -435,6 +435,8 @@ def determinant_by_reduction(matrix: Matrix) -> DeterminantReduction:
     flips its sign, so det(A) = (-1)^swaps times the product of the
     diagonal of the echelon form. This takes O(n³) work instead of the O(n!)
     of cofactor expansion and stays exact for int and Fraction entries.
+    The int entries are converted to Fraction before reducing, so the
+    determinant of an int matrix is a Fraction.
 
     Parameters
     ----------
@@ -455,7 +457,7 @@ def determinant_by_reduction(matrix: Matrix) -> DeterminantReduction:
 
     Examples
     --------
-    >>> determinant_by_reduction(Matrix([[0, 2], [3, 4]])).determinant
+    >>> print(determinant_by_reduction(Matrix([[0, 2], [3, 4]])).determinant)
     -6
     """
     _require_square_matrix(matrix, "determinant")

@@ -5,10 +5,10 @@ offers the two methods taught by hand, each returning a result object that shows
 the adjugate and Cramer's rule built on top of them.
 
 `determinant`, `cofactor_expansion` and `adjugate` only add, subtract and multiply, so `int` and
-`Fraction` entries stay exact. `cramer` divides, so `int` input gives a float solution.
-`determinant_by_reduction` divides whenever it clears an entry below a pivot, so `int` input can
-pick up floats. Wrap the input in `exact_matrix` (and `exact_vector` for `cramer`) to keep the
-results as `Fraction`s.
+`Fraction` entries stay exact. `determinant_by_reduction` divides whenever it clears an entry below
+a pivot, so it converts `int` entries to `Fraction` first and stays exact too. `cramer` also
+divides, so `int` input gives a float solution. Wrap its input in `exact_matrix` and `exact_vector`
+to keep the results as `Fraction`s.
 
 ```python
 import panchi as pan
