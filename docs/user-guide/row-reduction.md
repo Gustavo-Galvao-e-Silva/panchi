@@ -60,6 +60,39 @@ print(reduction)
 
 This is the primary educational feature of row reduction in panchi. Rather than just returning the answer, it shows the sequence of operations that produced it — the same sequence a student would write out by hand.
 
+## Integer matrices can pick up floats
+
+Clearing an entry below a pivot divides it by the pivot, and RREF divides again to scale pivots that are not already 1. In Python, dividing two `int`s gives a `float`, so the steps and the result can hold floats even when every value is a whole number:
+
+```python
+reduction = ref(A)
+
+print(repr(reduction.steps[1]))
+# RowAdd(target=2, source=0, scalar=1.0)
+print(reduction.result)
+# [[2.0, 1.0, -1.0],
+#  [0.0, 0.5, 0.5],
+#  [0.0, 0.0, -1.0]]
+```
+
+Build the matrix with `exact_matrix` to keep every entry a `Fraction`:
+
+```python
+exact = pan.exact_matrix([[2, 1, -1],
+                          [-3, -1, 2],
+                          [-2, 1, 2]])
+reduction = ref(exact)
+
+print(repr(reduction.steps[1]))
+# RowAdd(target=2, source=0, scalar=1)
+print(reduction.result)
+# [[2, 1, -1],
+#  [0, 1/2, 1/2],
+#  [0, 0, -1]]
+```
+
+[Exact Arithmetic](exact-arithmetic.md) covers the other ways to write exact fractions.
+
 ## Rank and nullity
 
 Rank is the number of pivot columns found during reduction. Nullity is the dimension of the null space, given by the rank-nullity theorem:
