@@ -10,6 +10,7 @@ from panchi.algorithms.vector_operations import _gram_schmidt_steps
 from panchi.primitives.factories import identity, vector_column_matrix
 from panchi.primitives.matrix import Matrix
 from panchi.utils.deprecation import warn_deprecated
+from panchi.utils.validation import _require_non_empty_matrix
 
 
 def _calculate_l(n: int, steps: list[RowOperation]) -> Matrix:
@@ -286,8 +287,9 @@ def svd(
     TypeError
         If matrix is not a Matrix, or an entry cannot be converted to float.
     ValueError
-        If an entry is NaN or infinite, record is not a valid level,
-        max_sweeps < 1, or tolerance <= 0.
+        If the matrix is empty (0 rows or 0 columns), an entry is NaN or
+        infinite, record is not a valid level, max_sweeps < 1, or
+        tolerance <= 0.
 
     See Also
     --------
@@ -307,6 +309,7 @@ def svd(
     """
     if not isinstance(matrix, Matrix):
         raise TypeError(f"svd() requires a Matrix. Got {type(matrix).__name__}.")
+    _require_non_empty_matrix(matrix)
     if record not in _RECORD_LEVELS:
         raise ValueError(
             f"record must be one of {', '.join(repr(r) for r in _RECORD_LEVELS)}. "

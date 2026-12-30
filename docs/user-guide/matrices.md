@@ -184,6 +184,9 @@ pan.identity(3)            # 3×3 identity
 pan.zero_matrix(2, 3)      # 2×3 matrix of zeros
 pan.diagonal([1, 2, 3])    # 3×3 diagonal matrix
 pan.random_matrix(3, 3)    # random entries
+print(pan.vector_column_matrix([pan.Vector([1, 2]), pan.Vector([3, 4])]))
+# [[1, 3],
+#  [2, 4]]
 ```
 
 ## Conversion and copying

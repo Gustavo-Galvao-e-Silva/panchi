@@ -66,6 +66,28 @@ class TestArithmetic:
         assert remainder == 2
 
 
+class TestHashing:
+    """Test hashing agrees with equality."""
+
+    @pytest.mark.parametrize(
+        "constant",
+        [0, 3, Fraction(1, 2), sqrt(2), QuadraticNumber(3, 0, 2)],
+    )
+    def test_constant_polynomial_shares_hash_with_constant(self, constant):
+        p = Polynomial([constant])
+        assert p == constant
+        assert constant == p
+        assert hash(p) == hash(constant)
+        assert len({p, constant}) == 1
+
+    def test_equal_polynomials_share_hash(self):
+        p = Polynomial([1, 2])
+        q = Polynomial([Fraction(1), 2, 0])
+        assert p == q
+        assert hash(p) == hash(q)
+        assert len({p, q}) == 1
+
+
 class TestRationalRoots:
     """Test the rational root theorem."""
 
@@ -161,6 +183,18 @@ class TestDisplay:
             "λ² - (5/6)λ + 1/6"
         )
 
+    def test_str_negative_quadratic_constant(self):
+        assert str(Polynomial([-1 - sqrt(2), 0, 1])) == "λ² - (1 + √2)"
+
+    def test_str_negative_quadratic_linear_coefficient(self):
+        assert str(Polynomial([1, -sqrt(2)])) == "-√2λ + 1"
+
+    def test_str_negative_quadratic_binomial_linear_coefficient(self):
+        assert str(Polynomial([1, -1 - sqrt(2), 1])) == "λ² - (1 + √2)λ + 1"
+
+    def test_str_mixed_quadratic_constant(self):
+        assert str(Polynomial([1 - sqrt(2), 0, 1])) == "λ² + 1 - √2"
+
     def test_str_constant(self):
         assert str(Polynomial([0])) == "0"
 
@@ -169,6 +203,27 @@ class TestDisplay:
 
     def test_latex(self):
         assert Polynomial([6, -5, 1])._latex() == "\\lambda^{2} - 5\\lambda + 6"
+
+    def test_latex_negative_quadratic_constant(self):
+        assert (
+            Polynomial([-1 - sqrt(2), 0, 1])._repr_latex_()
+            == "$\\lambda^{2} - (1 + \\sqrt{2})$"
+        )
+
+    def test_latex_negative_quadratic_linear_coefficient(self):
+        assert Polynomial([1, -sqrt(2)])._repr_latex_() == "$-\\sqrt{2}\\lambda + 1$"
+
+    def test_latex_negative_quadratic_binomial_linear_coefficient(self):
+        assert (
+            Polynomial([1, -1 - sqrt(2), 1])._repr_latex_()
+            == "$\\lambda^{2} - (1 + \\sqrt{2})\\lambda + 1$"
+        )
+
+    def test_latex_mixed_quadratic_constant(self):
+        assert (
+            Polynomial([1 - sqrt(2), 0, 1])._repr_latex_()
+            == "$\\lambda^{2} + 1 - \\sqrt{2}$"
+        )
 
     def test_repr(self):
         assert repr(Polynomial([6, -5, 1])) == "Polynomial([6, -5, 1])"
