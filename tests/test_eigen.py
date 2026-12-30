@@ -22,6 +22,16 @@ CASES = [
     [[5]],
 ]
 
+SYMMETRIC_CASES = [
+    [[2, 1], [1, 2]],
+    [[1, 0], [0, 1]],
+    [[1, 1], [1, 0]],
+    [[3, -2, 4], [-2, 6, 2], [4, 2, 3]],
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    [[2, 0, 0], [0, 3, 4], [0, 4, 9]],
+    [[5]],
+]
+
 
 class TestValidation:
     """Test input validation for eigen() and characteristic_polynomial()."""
@@ -208,6 +218,30 @@ class TestDiagonalization:
 
     def test_rotation_diagonalizable_over_complex(self):
         assert eigen(Matrix([[0, -1], [1, 0]])).is_diagonalizable
+
+
+class TestOrthogonalDiagonalization:
+    """Test orthgonal_diagonalization()"""
+
+    @pytest.mark.parametrize("data", SYMMETRIC_CASES)
+    def test_orthonormal(self, data):
+        m = Matrix(data)
+        p, d = eigen(m).orthogonal_diagonalization()
+        ptp = p.T @ p
+        pdpt = p @ d @ p.T
+        ident = identity(len(data))
+
+        for i in range(len(data)):
+            for j in range(len(data)):
+                assert ptp[i][j] == pytest.approx(ident[i][j], abs=1e-9)
+                assert pdpt[i][j] == pytest.approx(m[i][j], abs=1e-9)
+
+    def test_non_symmetric_raises(self):
+        m = Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+        with pytest.raises(
+            ValueError, match="only symmetric matrices are orthogonally diagonalizable"
+        ):
+            eigen(m).orthogonal_diagonalization()
 
 
 class TestDisplay:
