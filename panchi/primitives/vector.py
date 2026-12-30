@@ -36,7 +36,8 @@ class Vector:
     ----------
     data : list[int | float | Fraction | QuadraticNumber | str]
         A list of numbers representing the vector components. Strings
-        like '1/3' are automatically parsed as Fraction values.
+        like '1/3' are automatically parsed as Fraction values. An empty
+        list is allowed and gives a vector with no components.
 
     Attributes
     ----------

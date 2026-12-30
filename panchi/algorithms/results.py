@@ -544,6 +544,18 @@ class CofactorTerm:
         M_ij, the matrix left after deleting row i and column j.
     minor_determinant : Scalar
         det(M_ij).
+
+    Examples
+    --------
+    >>> result = cofactor_expansion(Matrix([[2, 1, 0], [1, 3, 1], [0, 1, 4]]))
+    >>> term = result.terms[1]
+    >>> print(term.minor)
+    [[1, 1],
+     [0, 4]]
+    >>> term.sign, term.entry, term.minor_determinant
+    (-1, 1, 4)
+    >>> term.value
+    -4
     """
 
     def __init__(

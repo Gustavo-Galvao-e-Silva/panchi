@@ -23,6 +23,7 @@ class Matrix:
     data : list[list[int | float | Fraction | QuadraticNumber | str]]
         A 2D list representing the matrix. All rows must have the same length.
         Strings like '1/3' are automatically parsed as Fraction values.
+        An empty list is allowed and gives a 0×0 matrix.
 
     Attributes
     ----------
