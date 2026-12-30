@@ -78,6 +78,12 @@ from panchi.algorithms import gram_schmidt, vector_projection
 
 ::: panchi.algorithms.is_symmetric
 
+::: panchi.algorithms.is_upper_triangular
+
+::: panchi.algorithms.is_lower_triangular
+
+::: panchi.algorithms.is_diagonal
+
 ## Vector space operations
 
 ::: panchi.algorithms.basis

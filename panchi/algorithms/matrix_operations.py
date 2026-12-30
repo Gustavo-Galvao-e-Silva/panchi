@@ -675,6 +675,141 @@ def is_symmetric(matrix: Matrix) -> bool:
     return matrix.is_square and matrix == matrix.transpose()
 
 
+def is_upper_triangular(matrix: Matrix) -> bool:
+    """
+    Check whether a matrix is upper triangular.
+
+    A square matrix is upper triangular when every entry strictly below the main
+    diagonal is zero. Entries on and above the diagonal can be anything.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The matrix to check.
+
+    Returns
+    -------
+    bool
+        True if matrix is square and all entries below the main diagonal
+        are zero, False otherwise. Non-square matrices always return False.
+
+    Examples
+    --------
+    >>> from panchi import Matrix, is_upper_triangular
+    >>> is_upper_triangular(Matrix([[1, 2], [0, 3]]))
+    True
+    >>> is_upper_triangular(Matrix([[1, 2], [4, 3]]))
+    False
+
+    Non-square matrices are never upper triangular:
+
+    >>> is_upper_triangular(Matrix([[1, 2, 3], [0, 4, 5]]))
+    False
+
+    See Also
+    --------
+    is_lower_triangular : Check for zeros above the main diagonal.
+    is_diagonal : Check for zeros both above and below the main diagonal.
+    lu : Factor a matrix into lower and upper triangular parts.
+    """
+    if not matrix.is_square:
+        return False
+
+    for r in range(matrix.rows):
+        for c in range(matrix.cols):
+            if r > c and matrix[r][c] != 0:
+                return False
+
+    return True
+
+
+def is_lower_triangular(matrix: Matrix) -> bool:
+    """
+    Check whether a matrix is lower triangular.
+
+    A square matrix is lower triangular when every entry strictly above the main
+    diagonal is zero. Entries on and below the diagonal can be anything.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The matrix to check.
+
+    Returns
+    -------
+    bool
+        True if matrix is square and all entries above the main diagonal
+        are zero, False otherwise. Non-square matrices always return False.
+
+    Examples
+    --------
+    >>> from panchi import Matrix, is_lower_triangular
+    >>> is_lower_triangular(Matrix([[1, 0], [4, 3]]))
+    True
+    >>> is_lower_triangular(Matrix([[1, 2], [4, 3]]))
+    False
+
+    Non-square matrices are never lower triangular:
+
+    >>> is_lower_triangular(Matrix([[1, 0], [4, 3], [5, 6]]))
+    False
+
+    See Also
+    --------
+    is_upper_triangular : Check for zeros below the main diagonal.
+    is_diagonal : Check for zeros both above and below the main diagonal.
+    lu : Factor a matrix into lower and upper triangular parts.
+    """
+    if not matrix.is_square:
+        return False
+
+    for r in range(matrix.rows):
+        for c in range(matrix.cols):
+            if r < c and matrix[r][c] != 0:
+                return False
+
+    return True
+
+
+def is_diagonal(matrix: Matrix) -> bool:
+    """
+    Check whether a matrix is diagonal.
+
+    A square matrix is diagonal when every entry off the main diagonal is zero.
+    This is the same as being both upper and lower triangular. Entries on the
+    diagonal can be anything, including zero, so the zero matrix and the identity
+    are both diagonal.
+
+    Parameters
+    ----------
+    matrix : Matrix
+        The matrix to check.
+
+    Returns
+    -------
+    bool
+        True if matrix is square and all entries off the main diagonal
+        are zero, False otherwise. Non-square matrices always return False.
+
+    Examples
+    --------
+    >>> from panchi import Matrix, is_diagonal
+    >>> is_diagonal(Matrix([[2, 0], [0, 5]]))
+    True
+
+    A triangular matrix with a nonzero off-diagonal entry is not diagonal:
+
+    >>> is_diagonal(Matrix([[2, 1], [0, 5]]))
+    False
+
+    See Also
+    --------
+    is_upper_triangular : Check for zeros below the main diagonal.
+    is_lower_triangular : Check for zeros above the main diagonal.
+    """
+    return is_upper_triangular(matrix) and is_lower_triangular(matrix)
+
+
 def _null_space_basis(reduction: Reduction) -> list[Vector]:
     """
     Extract a parametric basis for the null space from an RREF reduction.

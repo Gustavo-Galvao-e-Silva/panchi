@@ -123,6 +123,41 @@ print(pan.is_symmetric(pan.Matrix([[1, 2], [2, 1]])))   # True
 `rank` is deliberately one function for both matrices and vector spaces — a subspace's rank *is*
 the rank of its generating matrix, so `rank(pan.column_space(A)) == rank(A)`.
 
+`is_upper_triangular`, `is_lower_triangular`, and `is_diagonal` check the shape of a square matrix by looking at the entries around its main diagonal. A matrix is upper triangular when every entry below the diagonal is zero, lower triangular when every entry above it is zero, and diagonal when both are true:
+
+```python
+U = pan.Matrix([[1, 2, 3],
+                [0, 4, 5],
+                [0, 0, 6]])
+D = pan.diagonal([1, 2, 3])
+
+print(pan.is_upper_triangular(U))  # True
+print(pan.is_lower_triangular(U))  # False — the entries above the diagonal are nonzero
+print(pan.is_diagonal(U))          # False — the matrix is not lower triangular
+print(pan.is_diagonal(D))          # True
+```
+
+A diagonal matrix is both upper and lower triangular, so `D` passes all three checks. The entries on the diagonal can be anything, including zero, so the identity and the zero matrix are both diagonal.
+
+Only square matrices can be triangular or diagonal. A non-square matrix returns `False` rather than raising an error:
+
+```python
+print(pan.is_upper_triangular(pan.Matrix([[1, 2, 3], [0, 4, 5]])))  # False — not square
+```
+
+These checks are handy for verifying an algorithm's output. `lu` factors a matrix into a lower and an upper triangular matrix, and you can confirm that each factor really has that shape:
+
+```python
+A = pan.Matrix([[2, 1, 1],
+                [4, 3, 3],
+                [8, 7, 9]])
+
+result = pan.lu(A)
+
+print(pan.is_lower_triangular(result.lower))  # True
+print(pan.is_upper_triangular(result.upper))  # True
+```
+
 ## Identity matrices
 
 Every matrix has a left and right identity — the square identity matrices of the appropriate size for multiplication on each side:
