@@ -478,7 +478,8 @@ def rotation_matrix_3d(
     angle : int | float
         The rotation angle.
     axis : Vector
-        The axis of rotation (will be normalized automatically).
+        The axis of rotation, with 3 components (will be normalized
+        automatically).
     radians : bool, optional
         If True, angle is in radians. If False, angle is in degrees.
         Default is True.
@@ -490,8 +491,10 @@ def rotation_matrix_3d(
 
     Raises
     ------
+    TypeError
+        If axis is not a Vector.
     ValueError
-        If the axis is the zero vector.
+        If axis does not have exactly 3 components, or is the zero vector.
 
     Examples
     --------
@@ -503,6 +506,15 @@ def rotation_matrix_3d(
     >>> print(Vector([round(x, 10) for x in rotated]))
     [0.0, 1.0, 0.0]
     """
+    if not isinstance(axis, Vector):
+        raise TypeError(
+            f"Rotation axis must be a Vector, such as Vector([0, 0, 1]). "
+            f"Got {type(axis).__name__} instead."
+        )
+    if axis.dims != 3:
+        raise ValueError(
+            f"Rotation axis must be 3-dimensional. Got {axis.dims} components."
+        )
     if axis.magnitude == 0:
         raise ValueError("Rotation axis cannot be the zero vector.")
 

@@ -386,6 +386,21 @@ class TestRotationMatrix3D:
         with pytest.raises(ValueError):
             pan.rotation_matrix_3d(pi / 2, axis)
 
+    def test_rotation_axis_must_be_a_vector(self):
+        with pytest.raises(TypeError) as excinfo:
+            pan.rotation_matrix_3d(pi / 2, [0, 0, 1])
+        print(f"\n✓ rotation with list axis → {excinfo.value}")
+        assert "must be a Vector" in str(excinfo.value)
+        assert "Got list" in str(excinfo.value)
+
+    @pytest.mark.parametrize("components", [[1, 0], [0, 0], [1, 0, 0, 0]])
+    def test_rotation_axis_must_be_3_dimensional(self, components):
+        with pytest.raises(ValueError) as excinfo:
+            pan.rotation_matrix_3d(pi / 2, pan.Vector(components))
+        print(f"\n✓ rotation with axis {components} → {excinfo.value}")
+        assert "must be 3-dimensional" in str(excinfo.value)
+        assert f"Got {len(components)} components" in str(excinfo.value)
+
     def test_rotation_degrees_mode_3d(self):
         axis = pan.Vector([0, 0, 1])
         R = pan.rotation_matrix_3d(90, axis, radians=False)
