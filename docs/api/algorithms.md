@@ -86,6 +86,8 @@ from panchi.algorithms import gram_schmidt, vector_projection
 
 ::: panchi.algorithms.contains
 
+::: panchi.algorithms.coordinates
+
 ::: panchi.algorithms.same_subspace
 
 ::: panchi.algorithms.orthogonal_complement

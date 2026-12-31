@@ -43,6 +43,12 @@ assert B_exact @ coords == v
 
 So `[3, 1]` is `2·b1 + 1·b2`. Both bases describe the same vector: multiplication by `B` takes new coordinates back to standard ones, and `solve()` takes a standard vector to new coordinates.
 
+`coordinates(v, [b1, b2])` wraps that solve and returns its [`Solution`](solving-systems.md), so `.solution` holds `[v]_B` and `.steps` shows the work:
+
+```python
+print(pan.coordinates(v, [b1, b2]).solution)  # [2.0, 1.0]
+```
+
 ## The matrix of a transformation in a new basis
 
 A matrix `A` acts on standard coordinates. To apply the same transformation to coordinates in the B basis, move the vector to standard coordinates with `B`, apply `A`, and move the result back with `B⁻¹`:
