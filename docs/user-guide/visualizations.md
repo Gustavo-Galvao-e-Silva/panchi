@@ -38,6 +38,7 @@ The `backend` parameter selects which rendering engine to use. Manim is only imp
 | `figsize`   | `(8, 8)`        | Figure size in inches (matplotlib only) |
 | `include_extra_files` | `False` | Keep manim's scratch directories next to the output (manim only) |
 | `output_format` | `None` | `"mp4"` (the default) or `"gif"` (manim only) |
+| `theme` | `None` | `"dark"` (the default) or `"light"`: background and default colors (manim only) |
 
 When `save_path` is set, static plots are saved as `.png` and animations as `.gif` (matplotlib). The manim backend saves every method as `.mp4`, or as `.gif` with `output_format="gif"`.
 
@@ -126,6 +127,8 @@ The animation shows:
 1. The standard basis vectors e1 and e2 on a coordinate grid
 2. The entire grid smoothly morphing from the identity to the target transformation
 3. Labels updating to show each vector's coordinates after the transformation
+
+With manim, a rotation turns through its angle. Every other matrix moves each point along a straight line.
 
 By default the standard basis is transformed. Pass `vectors` to watch your own vectors slide from `v` to `matrix @ v` — useful for seeing where a specific vector lands:
 
@@ -314,6 +317,20 @@ animator.animate_transform(Matrix([[0, -1], [1, 0]]), name="rotation")
 
 The `name` parameter controls the filename (without extension). If omitted, it defaults to the method name (e.g. `"plot_vectors"`, `"animate_transform"`).
 
+### Light and dark manim clips
+
+`theme` sets the background and the default colors, so a clip can match the page or slide it goes on. The manim clips in the other guides were rendered once with each theme:
+
+```python
+for theme in ["dark", "light"]:
+    animator = Animator2D(
+        backend="manim", save_path="./output", quality="high", theme=theme
+    )
+    animator.animate_transform(Matrix([[1, 1], [0, 1]]), name=f"shear_{theme}")
+```
+
+Any `colors` you pass are used as they are in both themes.
+
 ### manim as GIFs
 
 GIFs embed anywhere a video can't: READMEs, slides, LMS pages, chat. Ask manim for one with `output_format`:
@@ -407,7 +424,7 @@ The vector stretches, shrinks, or flips in R³ exactly as in the 2D case. Option
 ### Animating linear transformations
 
 ```python
-# rotate 45° about the z-axis
+# rotate 45° about the z-axis, stretching x and y by √2
 animator.animate_transform(Matrix([[1, -1, 0], [1, 1, 0], [0, 0, 1]]))
 ```
 

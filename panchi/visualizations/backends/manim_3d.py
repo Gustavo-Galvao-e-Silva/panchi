@@ -10,6 +10,8 @@ from manim import (
     DashedLine,
     Dot3D,
     FadeIn,
+    FadeOut,
+    Line,
     Line3D,
     MathTex,
     Polygon,
@@ -35,15 +37,6 @@ from panchi.visualizations.backends.geometry import (
 )
 from panchi.visualizations.backends.manim_base import (
     _EPSILON,
-    ADDITION_COLORS,
-    AXIS_COLOR,
-    DEFAULT_COLORS,
-    MANIM_GAP_COLOR,
-    MATRIX_HUD_COLOR,
-    PARALLELOGRAM_COLOR,
-    SCALING_COLORS,
-    SPAN_COLOR,
-    TRANSFORM_COLORS_3D,
     _axis_range,
     _BuilderSceneMixin,
     _ManimBackendBase,
@@ -51,16 +44,33 @@ from panchi.visualizations.backends.manim_base import (
     _resolve_colors,
     _resolve_n_colors,
     _SpanOverlay,
+    _Theme,
 )
 
 CAMERA_PHI = 70 * DEGREES
-CAMERA_THETA = -45 * DEGREES
+CAMERA_THETA = -50 * DEGREES
+CAMERA_DRIFT = -0.04
+ARROW_THICKNESS = 0.035
 # Equal lengths keep right angles looking right from any camera angle.
 EQUAL_AXIS_LENGTH = 7
 
 
+def _arrow3d(start: Any, end: Any, color: str) -> Arrow3D:
+    """A 3D arrow thick enough to read against the grid."""
+    return Arrow3D(
+        start,
+        end,
+        color=color,
+        thickness=ARROW_THICKNESS,
+        base_radius=0.11,
+        height=0.32,
+    )
+
+
 class _VectorScene3D(ThreeDScene):
     """Base 3D scene with a tilted camera and a vector-drawing helper."""
+
+    theme: _Theme
 
     def setup_axes(
         self,
@@ -68,19 +78,17 @@ class _VectorScene3D(ThreeDScene):
         y_range: tuple[int, int],
         z_range: tuple[int, int],
         view: tuple[float, ...] | None = None,
+        grid: bool = True,
     ) -> None:
-        lengths: dict[str, Any] = {}
-        if view is not None:
-            lengths = dict.fromkeys(
-                ("x_length", "y_length", "z_length"), EQUAL_AXIS_LENGTH
-            )
         self.axes = ThreeDAxes(
             x_range=[*x_range, 1],
             y_range=[*y_range, 1],
             z_range=[*z_range, 1],
-            **lengths,
+            x_length=EQUAL_AXIS_LENGTH,
+            y_length=EQUAL_AXIS_LENGTH,
+            z_length=EQUAL_AXIS_LENGTH,
             axis_config={
-                "color": AXIS_COLOR,
+                "color": self.theme.axis,
                 "stroke_width": 2,
                 "include_tip": True,
             },
@@ -95,14 +103,25 @@ class _VectorScene3D(ThreeDScene):
                 theta=azimuth * DEGREES,
                 gamma=(roll[0] if roll else 0) * DEGREES,
             )
+        if grid:
+            floor = VGroup()
+            (x_min, x_max), (y_min, y_max) = x_range, y_range
+            for x in range(x_min, x_max + 1):
+                floor.add(Line(self.axes.c2p(x, y_min, 0), self.axes.c2p(x, y_max, 0)))
+            for y in range(y_min, y_max + 1):
+                floor.add(Line(self.axes.c2p(x_min, y, 0), self.axes.c2p(x_max, y, 0)))
+            floor.set_stroke(self.theme.grid, width=1.5, opacity=0.6)
+            self.play(FadeIn(floor), run_time=0.5)
         self.play(Create(self.axes))
+        if view is None:
+            self.begin_ambient_camera_rotation(rate=CAMERA_DRIFT)
 
         # Labels sit just past each axis tip and face the camera (fixed
         # orientation), so they stay legible and anchored to their own axis
         # instead of lying flat in the world plane.
         ends = ((x_range[1], 0, 0), (0, y_range[1], 0), (0, 0, z_range[1]))
         for name, end in zip(("x", "y", "z"), ends, strict=False):
-            label = MathTex(name, color=AXIS_COLOR).scale(0.8)
+            label = MathTex(name, color=self.theme.text).scale(0.8)
             label.move_to(self.axes.c2p(*end) * 1.08)
             self.add_fixed_orientation_mobjects(label)
         self.wait(0.3)
@@ -125,7 +144,7 @@ class _VectorScene3D(ThreeDScene):
         tilted 3D view instead of lying flat in the world plane.
         """
         tip = self.axes.c2p(*coords)
-        arrow = Arrow3D(self.axes.c2p(*start), tip, color=color)
+        arrow = _arrow3d(self.axes.c2p(*start), tip, color)
         if opacity != 1.0:
             arrow.set_opacity(opacity)
         self.play(Create(arrow), run_time=run_time)
@@ -137,6 +156,7 @@ class _VectorScene3D(ThreeDScene):
             if opacity != 1.0:
                 label_mob.set_opacity(opacity)
             self.add_fixed_orientation_mobjects(label_mob)
+            self.play(FadeIn(label_mob), run_time=0.3)
 
         if wait:
             self.wait(wait)
@@ -160,13 +180,13 @@ class _ManimBackend3D(_ManimBackendBase):
         grid: bool,
         name: str,
     ) -> _ManimOutput:
-        color_list = colors or DEFAULT_COLORS[: len(vectors)]
+        color_list = colors or list(self.theme.palette[: len(vectors)])
         label_list = labels or [f"v_{{{i + 1}}}" for i in range(len(vectors))]
 
         def build(scene: _VectorScene3D) -> None:
             range_val = _axis_range(c for v in vectors for c in (v[0], v[1], v[2]))
             axis_range = (-range_val, range_val)
-            scene.setup_axes(axis_range, axis_range, axis_range)
+            scene.setup_axes(axis_range, axis_range, axis_range, grid=grid)
 
             for vec, color, label in zip(vectors, color_list, label_list, strict=False):
                 scene.add_vector((vec[0], vec[1], vec[2]), color, label)
@@ -184,7 +204,9 @@ class _ManimBackend3D(_ManimBackendBase):
         name: str,
         colors: list[str] | None = None,
     ) -> _ManimOutput:
-        color_v1, color_v2, color_result = _resolve_colors(colors, ADDITION_COLORS)
+        color_v1, color_v2, color_result = _resolve_colors(
+            colors, self.theme.palette[:3]
+        )
 
         v1c = (v1[0], v1[1], v1[2])
         v2c = (v2[0], v2[1], v2[2])
@@ -204,8 +226,8 @@ class _ManimBackend3D(_ManimBackendBase):
                 scene.axes.c2p(*v1c),
                 scene.axes.c2p(*result),
                 scene.axes.c2p(*v2c),
-                color=PARALLELOGRAM_COLOR,
-                fill_opacity=0.15,
+                color=scene.theme.region,
+                fill_opacity=0.25,
                 stroke_width=0,
             )
             scene.play(FadeIn(parallelogram), run_time=1)
@@ -224,7 +246,7 @@ class _ManimBackend3D(_ManimBackendBase):
         name: str,
         colors: list[str] | None = None,
     ) -> _ManimOutput:
-        color_start, color_end = _resolve_colors(colors, SCALING_COLORS)
+        color_start, color_end = _resolve_colors(colors, self.theme.palette[:2])
         factor = float(scale_factor)
 
         v_coords = (vector[0], vector[1], vector[2])
@@ -243,20 +265,19 @@ class _ManimBackend3D(_ManimBackendBase):
                 v_coords, color_start, r"v", run_time=1, wait=0.5
             )
 
-            scaled_arrow = Arrow3D(
-                scene.axes.c2p(0, 0, 0),
-                scene.axes.c2p(*scaled_coords),
-                color=color_end,
+            scaled_arrow = _arrow3d(
+                scene.axes.c2p(0, 0, 0), scene.axes.c2p(*scaled_coords), color_end
             )
             scaled_label = MathTex(
                 f"{scalar_to_latex(scale_factor)} \\cdot v", color=color_end
             ).scale(0.9)
             scaled_label.move_to(scene.axes.c2p(*scaled_coords) * 1.15)
 
-            scene.play(Transform(arrow, scaled_arrow), run_time=2)
             if label is not None:
-                scene.remove(label)
+                scene.play(FadeOut(label), run_time=0.3)
+            scene.play(Transform(arrow, scaled_arrow), run_time=2)
             scene.add_fixed_orientation_mobjects(scaled_label)
+            scene.play(FadeIn(scaled_label), run_time=0.3)
             scene.wait(1.5)
 
         return self._render(name, build)
@@ -277,7 +298,7 @@ class _ManimBackend3D(_ManimBackendBase):
             if vectors
             else [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
         )
-        vec_colors = _resolve_n_colors(colors, len(vecs), TRANSFORM_COLORS_3D)
+        vec_colors = _resolve_n_colors(colors, len(vecs), self.theme.palette[:3])
         target = [[float(matrix[i][j]) for j in range(3)] for i in range(3)]
 
         def build(scene: _VectorScene3D) -> None:
@@ -294,7 +315,7 @@ class _ManimBackend3D(_ManimBackendBase):
                     for i in range(3)
                 )
                 + r"\end{bmatrix}",
-                color=MATRIX_HUD_COLOR,
+                color=scene.theme.matrix,
             ).scale(0.7)
             matrix_tex.to_corner(manim.UR, buff=0.4)
             if show_matrix:
@@ -302,17 +323,17 @@ class _ManimBackend3D(_ManimBackendBase):
                 scene.play(Write(matrix_tex), run_time=0.6)
 
             arrows = [
-                Arrow3D(scene.axes.c2p(0, 0, 0), scene.axes.c2p(*v), color=color)
+                _arrow3d(scene.axes.c2p(0, 0, 0), scene.axes.c2p(*v), color)
                 for v, color in zip(vecs, vec_colors, strict=False)
             ]
             scene.play(*[Create(a) for a in arrows], run_time=1.2)
             scene.wait(0.4)
 
             arrow_targets = [
-                Arrow3D(
+                _arrow3d(
                     scene.axes.c2p(0, 0, 0),
                     scene.axes.c2p(*apply_3x3(target, v)),
-                    color=color,
+                    color,
                 )
                 for v, color in zip(vecs, vec_colors, strict=False)
             ]
@@ -345,13 +366,13 @@ class _ManimBackend3D(_ManimBackendBase):
 
         if single:
             basis0 = per_space[0][0]
-            fill_colors = [span_color or SPAN_COLOR]
-            arrow_color_sets = [colors or DEFAULT_COLORS[: len(basis0)]]
+            fill_colors = [span_color or self.theme.palette[0]]
+            arrow_color_sets = [colors or list(self.theme.palette[: len(basis0)])]
             arrow_label_sets = [
                 labels or [f"b_{{{i + 1}}}" for i in range(len(basis0))]
             ]
         else:
-            fill_colors = _resolve_n_colors(colors, len(per_space), DEFAULT_COLORS)
+            fill_colors = _resolve_n_colors(colors, len(per_space), self.theme.palette)
             arrow_color_sets = [
                 [fill_colors[i]] * len(basis) for i, (basis, _) in enumerate(per_space)
             ]
@@ -367,7 +388,7 @@ class _ManimBackend3D(_ManimBackendBase):
             else:
                 range_val = 3
             axis_range = (-range_val, range_val)
-            scene.setup_axes(axis_range, axis_range, axis_range, view)
+            scene.setup_axes(axis_range, axis_range, axis_range, view, grid)
 
             for idx, (basis, dim) in enumerate(per_space):
                 fill = fill_colors[idx]
@@ -425,7 +446,7 @@ class _ManimBackend3D(_ManimBackendBase):
                 gap = DashedLine(
                     scene.axes.c2p(*coordinates(start)),
                     scene.axes.c2p(*coordinates(end)),
-                    color=MANIM_GAP_COLOR,
+                    color=scene.theme.text,
                 )
                 scene.play(Create(gap), run_time=0.8)
 
