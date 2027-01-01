@@ -121,6 +121,11 @@ def lu(matrix: Matrix) -> LUDecomposition:
     >>> print(decomp.upper)
     [[2, 1],
      [0.0, 1.0]]
+
+    See Also
+    --------
+    is_upper_triangular : Check for zeros below the main diagonal.
+    is_lower_triangular : Check for zeros above the main diagonal.
     """
     matrix_ref = ref(matrix)
     n = matrix.rows
