@@ -11,6 +11,7 @@ from fractions import Fraction
 
 from panchi.algorithms.decompositions import lu, qr, qr_decomposition, svd
 from panchi.algorithms.eigen import characteristic_polynomial, eigen, eigen_qr
+from panchi.algorithms.markov import is_stochastic, markov_chain, steady_state
 from panchi.algorithms.matrix_operations import (
     adjugate,
     cofactor_expansion,
@@ -25,7 +26,12 @@ from panchi.algorithms.matrix_operations import (
     rank,
     solve,
 )
-from panchi.algorithms.results import JacobiRotation, JacobiSweep, SVDResult
+from panchi.algorithms.results import (
+    JacobiRotation,
+    JacobiSweep,
+    SteadyStateResult,
+    SVDResult,
+)
 from panchi.algorithms.vector_operations import (
     cross,
     dot,
@@ -94,6 +100,10 @@ __all__ = [
     "nullity",
     "is_invertible",
     "is_symmetric",
+    "is_stochastic",
+    "steady_state",
+    "markov_chain",
+    "SteadyStateResult",
     "is_full_rank",
     "contains",
     "same_subspace",
