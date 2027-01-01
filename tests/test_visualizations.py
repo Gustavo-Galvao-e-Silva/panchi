@@ -3,12 +3,17 @@ import matplotlib
 matplotlib.use("Agg")
 
 import pytest
+from matplotlib.collections import LineCollection
 
 from panchi import Matrix, Vector, VectorSpace
 from panchi.algorithms import rank, ref, rref
 from panchi.symbolic import sqrt
 from panchi.visualizations import Animator2D
 from panchi.visualizations.animator import _to_float_space
+from panchi.visualizations.backends.matplotlib_2d import (
+    MAX_GRID_LINES_PER_SIDE,
+    _grid_positions,
+)
 
 # ==================== ANIMATOR2D INITIALIZATION ====================
 
@@ -302,6 +307,32 @@ class TestAnimateTransform:
             Matrix([[0, -1], [1, 0]]), frames=5, show_matrix=False
         )
         assert (tmp_path / "animate_transform.gif").exists()
+
+    @pytest.mark.parametrize("entry", [1, 25, 1000])
+    def test_grid_stays_readable_for_any_entry(self, tmp_path, monkeypatch, entry):
+        line_counts = []
+        original_init = LineCollection.__init__
+
+        def recording_init(self, segments, *args, **kwargs):
+            line_counts.append(len(segments))
+            original_init(self, segments, *args, **kwargs)
+
+        monkeypatch.setattr(LineCollection, "__init__", recording_init)
+        Animator2D(save_path=tmp_path).animate_transform(
+            Matrix([[entry, 0], [0, 1]]), frames=2
+        )
+        most_per_direction = 2 * MAX_GRID_LINES_PER_SIDE + 3
+        assert line_counts[0] <= 2 * most_per_direction
+
+    def test_small_grid_has_one_line_per_unit(self):
+        assert _grid_positions(30) == list(range(-30, 31))
+
+    @pytest.mark.parametrize("extent", [31, 60, 61, 1502])
+    def test_wide_grid_is_symmetric_and_keeps_the_unit_lines(self, extent):
+        positions = _grid_positions(extent)
+        assert {-1, 0, 1} <= set(positions)
+        assert positions == [-x for x in reversed(positions)]
+        assert len(positions) <= 2 * MAX_GRID_LINES_PER_SIDE + 3
 
     @pytest.mark.parametrize("flag", ["show_matrix", "show_labels"])
     def test_rejects_non_bool_flags(self, flag):

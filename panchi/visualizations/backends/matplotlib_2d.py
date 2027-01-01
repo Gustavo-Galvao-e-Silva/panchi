@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from math import ceil
+
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.patches import FancyArrowPatch
@@ -28,6 +30,8 @@ from panchi.visualizations.backends.matplotlib_base import (
 )
 from panchi.visualizations.backends.reduction_plan import ReductionPlan
 
+MAX_GRID_LINES_PER_SIDE = 30
+
 
 def _setup_coordinate_plane(
     ax: plt.Axes,
@@ -51,6 +55,19 @@ def _setup_coordinate_plane(
 
     ax.set_xlabel("x", fontsize=12, loc="right")
     ax.set_ylabel("y", fontsize=12, loc="top", rotation=0)
+
+
+def _grid_positions(extent: int) -> list[int]:
+    """
+    Return where to draw the grid lines between -extent and extent.
+
+    Small grids get one line per unit. Wider ones get evenly spaced lines, at
+    most ``MAX_GRID_LINES_PER_SIDE`` on each side of 0. The lines at -1 and 1
+    always stay: they are the ones still in view once the plane has stretched.
+    """
+    spacing = ceil(extent / MAX_GRID_LINES_PER_SIDE)
+    outermost = extent // spacing * spacing
+    return sorted({-1, 1, *range(-outermost, outermost + 1, spacing)})
 
 
 def _create_vector_arrow(
@@ -292,7 +309,7 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
         subdivisions = 50
         grid_lines_init = []
 
-        for i in range(-grid_range, grid_range + 1):
+        for i in _grid_positions(grid_range):
             ts = [
                 -grid_range + k * (2 * grid_range) / subdivisions
                 for k in range(subdivisions + 1)
