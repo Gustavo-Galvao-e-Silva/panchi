@@ -174,8 +174,17 @@ class _Animator:
             Whether to show grid lines. Default ``True``.
         name : str, optional
             Output filename (without extension) when saving.
+
+        Raises
+        ------
+        TypeError
+            If ``vectors`` is not a list of ``Vector`` objects.
+        ValueError
+            If ``vectors`` is empty, or a vector has the wrong dimension.
         """
         self._validate_vectors(vectors)
+        if not vectors:
+            raise ValueError("plot_vectors requires at least one vector.")
         return self._backend.plot_vectors(
             [_to_float_vector(v) for v in vectors],
             colors=colors,
@@ -304,6 +313,8 @@ class _Animator:
         ------
         TypeError
             If ``show_matrix`` or ``show_labels`` is not a bool.
+        ValueError
+            If ``vectors`` is an empty list.
 
         Examples
         --------
@@ -317,6 +328,11 @@ class _Animator:
         self._validate_matrix(matrix)
         if vectors is not None:
             self._validate_vectors(vectors)
+            if not vectors:
+                raise ValueError(
+                    "animate_transform requires at least one vector. "
+                    "Leave vectors out to animate the standard basis."
+                )
         for flag_name, flag in (
             ("show_matrix", show_matrix),
             ("show_labels", show_labels),
