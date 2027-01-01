@@ -3,6 +3,7 @@ from __future__ import annotations
 import random
 from fractions import Fraction
 from math import cos, pi, sin
+from typing import TypeGuard
 
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -11,7 +12,7 @@ from panchi.utils.deprecation import warn_deprecated
 from panchi.utils.types import Scalar
 
 
-def _is_int(value: object) -> bool:
+def _is_int(value: object) -> TypeGuard[int]:
     """Return True if value is an int and not a bool."""
     return isinstance(value, int) and not isinstance(value, bool)
 

@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 from panchi.algorithms.decompositions import lu
 from panchi.algorithms.reductions import ref, rref
 from panchi.algorithms.results import (
@@ -10,7 +12,7 @@ from panchi.algorithms.results import (
     Solution,
 )
 from panchi.algorithms.row_operations import RowOperation, RowSwap
-from panchi.primitives.factories import identity
+from panchi.primitives.factories import _is_int, identity
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
@@ -212,7 +214,7 @@ def determinant_lu(matrix: Matrix) -> float:
     Compute the determinant of a square matrix using LU decomposition.
 
     Deprecated since 3.1.0. Use ``determinant`` or the exact
-    ``determinant_by_reduction`` instead. Removed in 4.0.
+    ``determinant_by_reduction`` instead. Will be removed in 4.0.
 
     Factors the matrix into P, L, and U with row swaps, then
     multiplies the main diagonal entries of U by the parity of the
@@ -433,6 +435,8 @@ def determinant_by_reduction(matrix: Matrix) -> DeterminantReduction:
     flips its sign, so det(A) = (-1)^swaps times the product of the
     diagonal of the echelon form. This takes O(n³) work instead of the O(n!)
     of cofactor expansion and stays exact for int and Fraction entries.
+    The int entries are converted to Fraction before reducing, so the
+    determinant of an int matrix is a Fraction.
 
     Parameters
     ----------
@@ -453,11 +457,14 @@ def determinant_by_reduction(matrix: Matrix) -> DeterminantReduction:
 
     Examples
     --------
-    >>> determinant_by_reduction(Matrix([[0, 2], [3, 4]])).determinant
+    >>> print(determinant_by_reduction(Matrix([[0, 2], [3, 4]])).determinant)
     -6
     """
     _require_square_matrix(matrix, "determinant")
-    reduction = ref(matrix)
+    exact = Matrix(
+        [[Fraction(x) if _is_int(x) else x for x in row] for row in matrix.to_list()]
+    )
+    reduction = ref(exact)
     swaps = sum(1 for step in reduction.steps if isinstance(step, RowSwap))
     return DeterminantReduction(matrix, reduction, swaps)
 

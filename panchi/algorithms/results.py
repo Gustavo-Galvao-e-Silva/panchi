@@ -697,15 +697,18 @@ class DeterminantReduction:
     original : Matrix
         The square matrix whose determinant was computed.
     reduction : Reduction
-        The REF reduction of original, with every step applied.
+        The REF reduction of original, with every step applied. Any int
+        entries of original are converted to Fraction first.
     swaps : int
         The number of row swaps among the reduction steps.
 
     Examples
     --------
     >>> result = determinant_by_reduction(Matrix([[0, 2], [3, 4]]))
-    >>> result.swaps, result.diagonal, result.determinant
-    (1, [3, 2], -6)
+    >>> result.swaps
+    1
+    >>> print(result.determinant)
+    -6
     """
 
     def __init__(self, original: Matrix, reduction: Reduction, swaps: int) -> None:
