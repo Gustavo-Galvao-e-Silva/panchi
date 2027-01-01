@@ -45,6 +45,58 @@ def dot(vector_1: Vector, vector_2: Vector) -> Scalar:
     return sum(vector_1[i] * vector_2[i] for i in range(n))
 
 
+def distance(vector_1: Vector, vector_2: Vector) -> Scalar:
+    """
+    Compute the distance between two vectors.
+
+    The distance is defined as ||u-v||, or the magnitude of the difference
+    of the two vectors. It measures the Euclidean distance between the vectors.
+
+    Parameters
+    ----------
+    vector_1 : Vector
+        The first vector.
+    vector_2 : Vector
+        The second vector.
+
+    Returns
+    -------
+    int | float | Fraction
+        The distance between the two vectors.
+
+    Raises
+    ------
+    TypeError
+        If either vector is not a Vector.
+    ValueError
+        If the vectors have different dimensions.
+
+    See Also
+    --------
+    dot : Compute the dot product of two vectors.
+    Vector.magnitude : Compute the Euclidean length (norm) of a vector.
+
+    Examples
+    --------
+    >>> v1 = Vector([1, -4, 2])
+    >>> v2 = Vector([5, 3, -2])
+    >>> v3 = distance(v1, v2)
+    >>> print(v3)
+    9
+    """
+    if not (isinstance(vector_1, Vector) and isinstance(vector_2, Vector)):
+        raise TypeError(
+            f"Expected two Vectors. Got {type(vector_1).__name__} and {type(vector_2).__name__}"
+        )
+
+    if vector_1.dims != vector_2.dims:
+        raise ValueError(
+            f"Vector dimensions must match for distance. Got vector_1: {vector_1.dims}, vector_2: {vector_2.dims}."
+        )
+
+    return (vector_1 - vector_2).magnitude
+
+
 def cross(vector_1: Vector, vector_2: Vector) -> Vector:
     """
     Compute the cross product of two 3D vectors.

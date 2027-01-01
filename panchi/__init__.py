@@ -28,6 +28,7 @@ from panchi.algorithms.matrix_operations import (
 from panchi.algorithms.results import JacobiRotation, JacobiSweep, SVDResult
 from panchi.algorithms.vector_operations import (
     cross,
+    distance,
     dot,
     gram_schmidt,
     vector_projection,
@@ -86,6 +87,7 @@ __all__ = [
     "exact_vector",
     "exact_matrix",
     "dot",
+    "distance",
     "cross",
     "vector_projection",
     "gram_schmidt",

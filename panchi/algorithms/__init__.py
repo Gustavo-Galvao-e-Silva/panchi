@@ -45,6 +45,7 @@ from panchi.algorithms.results import (
 from panchi.algorithms.row_operations import RowAdd, RowScale, RowSwap
 from panchi.algorithms.vector_operations import (
     cross,
+    distance,
     dot,
     gram_schmidt,
     vector_projection,
@@ -102,6 +103,7 @@ __all__ = [
     "is_invertible",
     "is_symmetric",
     "dot",
+    "distance",
     "cross",
     "vector_projection",
     "gram_schmidt",
