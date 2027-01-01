@@ -2000,3 +2000,180 @@ class SVDResult:
             f"{matrix_to_latex(self.u)}\\,{matrix_to_latex(self.s)}\\,"
             f"{matrix_to_latex(self.vt)}$$"
         )
+
+
+class IndependenceResult:
+    """
+    The result of testing a list of vectors for linear independence.
+
+    Vectors ``v1, …, vp`` are linearly independent when the only weights
+    with ``c1·v1 + … + cp·vp = 0`` are all zero. That is the case exactly
+    when the matrix ``[v1 … vp]`` has a pivot in every column. Each free
+    column gives a dependence relation: a non-trivial set of weights that
+    combine the vectors into the zero vector.
+
+    Parameters
+    ----------
+    vectors : list[Vector]
+        The vectors that were tested, in order.
+    reduction : Reduction
+        The RREF of the matrix whose columns are the vectors.
+    relations : list[Vector]
+        One weight vector per free column. Each satisfies
+        ``sum(w[i] * vectors[i]) == 0``. Empty when the vectors are
+        independent.
+
+    Examples
+    --------
+    >>> v1, v2 = Vector([1, 2]), Vector([2, 4])
+    >>> result = linear_independence([v1, v2])
+    >>> result.is_independent
+    False
+    >>> result.relations
+    [Vector([-2, 1])]
+    """
+
+    def __init__(
+        self, vectors: list[Vector], reduction: Reduction, relations: list[Vector]
+    ) -> None:
+        self.vectors = vectors
+        self.reduction = reduction
+        self.relations = relations
+
+    @property
+    def is_independent(self) -> bool:
+        """
+        Whether the vectors are linearly independent.
+
+        Returns
+        -------
+        bool
+            True if no dependence relation exists, that is, every column of
+            ``[v1 … vp]`` has a pivot.
+        """
+        return len(self.relations) == 0
+
+    @property
+    def pivot_columns(self) -> list[int]:
+        """
+        The zero-based indices of the vectors that hold a pivot.
+
+        Returns
+        -------
+        list[int]
+            Pivot column indices in increasing order. These vectors are
+            independent of each other and span the same space as the list.
+        """
+        return sorted(col for _, col in self.reduction.pivots)
+
+    @property
+    def free_columns(self) -> list[int]:
+        """
+        The zero-based indices of the vectors without a pivot.
+
+        Returns
+        -------
+        list[int]
+            Free column indices in increasing order. Each free vector is a
+            combination of the pivot vectors before it, and each gives one
+            dependence relation.
+        """
+        pivots = set(self.pivot_columns)
+        return [j for j in range(len(self.vectors)) if j not in pivots]
+
+    def _relation(self, weights: Vector, latex: bool) -> str:
+        """Write one relation as ``c1·v1 + … = 0``, skipping zero weights."""
+        terms: list[str] = []
+        for index, weight in enumerate(weights):
+            if weight == 0:
+                continue
+            name = f"v_{{{index + 1}}}" if latex else f"v{index + 1}"
+            size = abs(weight)
+            if size == 1:
+                term = name
+            elif latex:
+                term = f"{scalar_to_latex(size)}\\,{name}"
+            else:
+                term = f"{size}·{name}"
+            if not terms:
+                terms.append(f"-{term}" if weight < 0 else term)
+            else:
+                terms.append(f"- {term}" if weight < 0 else f"+ {term}")
+        return " ".join(terms) + " = 0"
+
+    def __str__(self) -> str:
+        """
+        Return the answer, the reduction summary and each relation.
+
+        Returns
+        -------
+        str
+            Human-readable summary: whether the vectors are independent,
+            the rank of ``[v1 … vp]``, its pivot and free columns, and each
+            dependence relation written out.
+
+        Examples
+        --------
+        >>> print(linear_independence([Vector([1, 2]), Vector([2, 4])]))
+        2 vectors in R^2 — linearly dependent
+        <BLANKLINE>
+        RREF of [v1 v2]: rank 1
+        Pivot columns: v1
+        Free columns: v2
+        <BLANKLINE>
+        Dependence relation:
+          -2·v1 + v2 = 0
+        """
+        names = " ".join(f"v{j + 1}" for j in range(len(self.vectors)))
+        verdict = (
+            "linearly independent" if self.is_independent else "linearly dependent"
+        )
+        header = (
+            f"{len(self.vectors)} vectors in R^{self.vectors[0].dims} — {verdict}\n"
+            f"\nRREF of [{names}]: rank {self.reduction.rank}\n"
+            f"Pivot columns: {self._names(self.pivot_columns)}\n"
+            f"Free columns: {self._names(self.free_columns)}"
+        )
+        if self.is_independent:
+            return header
+        title = (
+            "Dependence relation"
+            if len(self.relations) == 1
+            else "Dependence relations"
+        )
+        lines = "\n".join(f"  {self._relation(w, latex=False)}" for w in self.relations)
+        return f"{header}\n\n{title}:\n{lines}"
+
+    @staticmethod
+    def _names(columns: list[int]) -> str:
+        return ", ".join(f"v{j + 1}" for j in columns) if columns else "none"
+
+    def __repr__(self) -> str:
+        """
+        Return a concise data inspection string for this result.
+
+        Returns
+        -------
+        str
+            Compact representation showing the vector count, dimension,
+            independence and number of relations.
+
+        Examples
+        --------
+        >>> linear_independence([Vector([1, 0]), Vector([0, 1])])
+        IndependenceResult(vectors=2, dims=2, independent=True, relations=0)
+        """
+        return (
+            f"IndependenceResult("
+            f"vectors={len(self.vectors)}, "
+            f"dims={self.vectors[0].dims}, "
+            f"independent={self.is_independent}, "
+            f"relations={len(self.relations)})"
+        )
+
+    def _repr_latex_(self) -> str:
+        """Render the verdict, or each dependence relation, in LaTeX."""
+        if self.is_independent:
+            return "$\\text{The vectors are linearly independent.}$"
+        relations = " \\\\ ".join(self._relation(w, latex=True) for w in self.relations)
+        return f"$$\\begin{{gathered}}{relations}\\end{{gathered}}$$"

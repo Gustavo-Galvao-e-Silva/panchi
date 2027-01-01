@@ -25,7 +25,12 @@ from panchi.algorithms.matrix_operations import (
     rank,
     solve,
 )
-from panchi.algorithms.results import JacobiRotation, JacobiSweep, SVDResult
+from panchi.algorithms.results import (
+    IndependenceResult,
+    JacobiRotation,
+    JacobiSweep,
+    SVDResult,
+)
 from panchi.algorithms.vector_operations import (
     cross,
     dot,
@@ -37,6 +42,7 @@ from panchi.algorithms.vector_space_operations import (
     column_space,
     contains,
     is_full_rank,
+    linear_independence,
     null_space,
     orthogonal_complement,
     row_space,
@@ -89,6 +95,8 @@ __all__ = [
     "cross",
     "vector_projection",
     "gram_schmidt",
+    "linear_independence",
+    "IndependenceResult",
     "basis",
     "rank",
     "nullity",

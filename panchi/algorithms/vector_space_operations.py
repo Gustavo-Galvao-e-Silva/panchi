@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from panchi.algorithms.matrix_operations import _null_space_basis, rank, solve
 from panchi.algorithms.reductions import ref, rref
+from panchi.algorithms.results import IndependenceResult
 from panchi.primitives.factories import unit_vector, vector_column_matrix, zero_vector
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -372,3 +373,68 @@ def orthogonal_complement(space: VectorSpace) -> VectorSpace:
 
     row_matrix = Matrix([v.to_list() for v in basis_vectors])
     return null_space(row_matrix)
+
+
+def linear_independence(vectors: list[Vector]) -> IndependenceResult:
+    """
+    Test whether vectors are linearly independent, with any dependence relations.
+
+    The vectors are placed as the columns of a matrix ``A = [v1 … vp]`` and
+    ``A`` is row reduced to RREF. The vectors are independent exactly when
+    every column has a pivot, so ``Ax = 0`` has only the trivial solution.
+    Otherwise each free column gives a non-trivial solution of ``Ax = 0``,
+    whose entries are weights with ``x1·v1 + … + xp·vp = 0``.
+
+    Parameters
+    ----------
+    vectors : list[Vector]
+        The vectors to test. They must all have the same dimension.
+
+    Returns
+    -------
+    IndependenceResult
+        ``is_independent``, the ``reduction`` of ``[v1 … vp]``, its
+        ``pivot_columns`` and ``free_columns``, and one weight vector per
+        free column in ``relations``.
+
+    Raises
+    ------
+    TypeError
+        If ``vectors`` is not a list, or an item is not a Vector.
+    ValueError
+        If ``vectors`` is empty or the vectors have different dimensions.
+
+    See Also
+    --------
+    rank : The number of pivot columns.
+    null_space : The space spanned by the relations, as a VectorSpace.
+
+    Examples
+    --------
+    >>> v1, v2, v3 = Vector([1, 2, 3]), Vector([4, 5, 6]), Vector([2, 1, 0])
+    >>> result = linear_independence([v1, v2, v3])
+    >>> result.is_independent
+    False
+    >>> result.pivot_columns, result.free_columns
+    ([0, 1], [2])
+    >>> weights = result.relations[0]
+    >>> weights[0] * v1 + weights[1] * v2 + weights[2] * v3 == Vector([0, 0, 0])
+    True
+    """
+    if not isinstance(vectors, list):
+        raise TypeError(
+            f"vectors must be a list of Vector objects. Got {type(vectors).__name__}."
+        )
+    if len(vectors) == 0:
+        raise ValueError(
+            "linear_independence() needs at least one Vector; an empty list "
+            "has no columns to reduce."
+        )
+    for index, vector in enumerate(vectors):
+        if not isinstance(vector, Vector):
+            raise TypeError(
+                f"Every item in vectors must be a Vector. "
+                f"Item {index} is {type(vector).__name__}."
+            )
+    reduction = rref(vector_column_matrix(vectors))
+    return IndependenceResult(vectors, reduction, _null_space_basis(reduction))
