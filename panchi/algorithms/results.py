@@ -199,7 +199,7 @@ class LUDecomposition:
     Parameters
     ----------
     original : Matrix
-        The square matrix that was decomposed.
+        The matrix that was decomposed. It does not have to be square.
     lower : Matrix
         The lower triangular matrix L with ones on the diagonal.
     upper : Matrix
