@@ -44,9 +44,31 @@ result.target      # the right-hand side vector b
 result.status      # 'unique', 'infinite', or 'inconsistent'
 result.solution    # the solution Vector, or None if not unique
 result.steps       # row operations applied to the augmented matrix [A | b]
+result.reduction   # the row reduction of [A | b], step by step
 result.particular  # particular solution Vector (infinite case only)
 result.null_space  # VectorSpace basis for the null space (infinite case only)
 ```
+
+## Seeing the row reduction
+
+`result.reduction` is the method you would use by hand: write the augmented matrix [A | b] and row reduce it.
+
+```python
+A = pan.exact_matrix([[1, 1], [1, 2]])
+print(solve(A, pan.Vector([3, 5])).reduction)
+# RREF of 2×3 matrix — 2 steps, rank 2
+#
+# Step 1: R1 -> R1 + (-1) * R0
+# [[1, 1, 3],
+#  [0, 1, 2]]
+#
+# Step 2: R0 -> R0 + (-1) * R1
+# [[1, 0, 1],
+#  [0, 1, 2]]
+# ...
+```
+
+The last column of the result, [1, 2], is the solution. For an inconsistent system the last column gets a pivot, in a row `[0, ..., 0, 1]` that says 0 = 1. The printed rank and nullity are those of [A | b], which has one more column than A. To build an augmented matrix yourself, use `pan.augment(A, b)`.
 
 ## Inconsistent systems
 
