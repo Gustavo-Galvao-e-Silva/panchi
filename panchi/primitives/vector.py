@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from fractions import Fraction
 from math import isqrt
 
+from panchi.utils.deprecation import warn_deprecated
 from panchi.utils.latex import vector_to_latex
 from panchi.utils.types import SCALAR_TYPES, Scalar, parse_scalar
 
@@ -379,6 +380,8 @@ class Vector:
         >>> print(result)
         [2.0, 3.0, 4.0]
         """
+        warn_deprecated("Vector / c", "Fraction(1, c) * Vector")
+
         if not isinstance(other, SCALAR_TYPES):
             return NotImplemented
 
@@ -575,7 +578,7 @@ class Vector:
         >>> exact_vector([3, 4]).normalize()
         Vector([Fraction(3, 5), Fraction(4, 5)])
         """
-        return self / self.magnitude
+        return Vector([component / self.magnitude for component in self.data])
 
     def copy(self) -> Vector:
         """

@@ -28,6 +28,7 @@ class TestDeprecationWarnings:
                 lambda: pan.Matrix([[1, 2, 3], [4, 5, 6]]).right_identity,
                 "identity(A.cols)",
             ),
+            (lambda: pan.Vector([1, 2]) / 2, "Fraction(1, c) * Vector"),
         ],
     )
     def test_warns_with_replacement(self, call, replacement):
@@ -53,12 +54,16 @@ class TestNoInternalWarnings:
     @pytest.mark.filterwarnings("error::DeprecationWarning")
     def test_common_operations_do_not_warn(self):
         A = pan.Matrix([[2, 1], [1, 3]])
+        v = pan.Vector([1, 2])
         A**0
         A**3
         pan.determinant(A)
         pan.determinant_by_reduction(A)
         pan.inverse(A)
-        pan.solve(A, pan.Vector([1, 2]))
+        pan.solve(A, v)
         pan.eigen(A)
         pan.eigen_qr(A)
         pan.rank(A)
+        v.normalize()
+        pan.gram_schmidt([v, pan.Vector([2, 1])])
+        pan.qr(A)
