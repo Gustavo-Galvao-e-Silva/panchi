@@ -153,6 +153,21 @@ class Polynomial:
         return self.coefficients == other_poly.coefficients
 
     def __hash__(self) -> int:
+        """
+        Return a hash consistent with equality.
+
+        A constant polynomial equals, and hashes like, its constant.
+
+        Examples
+        --------
+        >>> p = Polynomial([3])
+        >>> p == 3
+        True
+        >>> len({p, 3})
+        1
+        """
+        if self.degree == 0:
+            return hash(self.coefficients[0])
         return hash(tuple(self.coefficients))
 
     def divide_by_root(self, root: Scalar) -> tuple[Polynomial, Scalar]:
@@ -268,8 +283,20 @@ class Polynomial:
                 continue
             term = self._term(power, latex)
             if isinstance(c, QuadraticNumber):
-                text = self._coefficient_text(c, latex)
-                sign, body = "+", f"({text})" if term else text
+                if c and c.rational <= 0 and c.coefficient <= 0:
+                    sign, qn_magnitude = "-", -c
+                else:
+                    sign, qn_magnitude = "+", c
+                text = self._coefficient_text(qn_magnitude, latex)
+                whole, radical, denominator = qn_magnitude._integer_parts()
+                if term:
+                    is_monomial = whole == 0 and radical != 0 and denominator == 1
+                    if not is_monomial:
+                        text = f"({text})"
+                elif whole != 0 and radical != 0 and denominator == 1:
+                    if sign == "-" or whole < 0:
+                        text = f"({text})"
+                body = text
             else:
                 sign = "-" if c < 0 else "+"
                 magnitude = abs(c)

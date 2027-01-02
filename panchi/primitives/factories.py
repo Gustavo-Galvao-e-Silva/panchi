@@ -6,12 +6,19 @@ from math import cos, pi, sin
 
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
+from panchi.symbolic.quadratic_number import QuadraticNumber
 from panchi.utils.deprecation import warn_deprecated
+from panchi.utils.types import Scalar
+
+
+def _is_int(value: object) -> bool:
+    """Return True if value is an int and not a bool."""
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _check_dims(dims: int) -> None:
     """Raise if dims is not a positive integer."""
-    if not isinstance(dims, int):
+    if not _is_int(dims):
         raise TypeError(f"Dimension must be an integer. Got {type(dims).__name__}.")
     if dims <= 0:
         raise ValueError(f"Dimension must be positive. Got {dims}.")
@@ -19,7 +26,7 @@ def _check_dims(dims: int) -> None:
 
 def _check_shape(rows: int, cols: int) -> None:
     """Raise if rows or cols is not a positive integer."""
-    if not isinstance(rows, int) or not isinstance(cols, int):
+    if not _is_int(rows) or not _is_int(cols):
         raise TypeError(
             f"Rows and columns must be integers. Got rows: {type(rows).__name__}, cols: {type(cols).__name__}."
         )
@@ -27,6 +34,27 @@ def _check_shape(rows: int, cols: int) -> None:
         raise ValueError(
             f"Rows and columns must be positive. Got rows: {rows}, cols: {cols}."
         )
+
+
+def _to_fraction(value: Scalar | str) -> Fraction:
+    """Convert one exact_vector or exact_matrix entry to a Fraction."""
+    if isinstance(value, bool):
+        raise TypeError(
+            "Cannot convert bool to a Fraction. "
+            "Booleans are not valid scalars; use 1 or 0 explicitly."
+        )
+    if isinstance(value, QuadraticNumber):
+        raise TypeError(
+            "exact_matrix and exact_vector produce Fraction entries, and a "
+            "QuadraticNumber is already exact. Pass it to Matrix or Vector directly."
+        )
+    try:
+        return Fraction(value)
+    except (TypeError, ValueError, ZeroDivisionError, OverflowError):
+        raise TypeError(
+            f"Cannot convert {value!r} ({type(value).__name__}) to a Fraction. "
+            f"Use a number such as 2, 0.5 or Fraction(1, 3), or a string like '1/3'."
+        ) from None
 
 
 def identity(n: int) -> Matrix:
@@ -50,7 +78,7 @@ def identity(n: int) -> Matrix:
     Raises
     ------
     TypeError
-        If n is not an integer.
+        If n is not an integer or is a bool.
     ValueError
         If n is not a positive integer.
 
@@ -62,7 +90,7 @@ def identity(n: int) -> Matrix:
      [0, 1, 0],
      [0, 0, 1]]
     """
-    if not isinstance(n, int):
+    if not _is_int(n):
         raise TypeError(f"Size must be an integer. Got {type(n).__name__}.")
     if n <= 0:
         raise ValueError(f"Size must be positive. Got {n}.")
@@ -89,7 +117,7 @@ def zero_matrix(rows: int, cols: int) -> Matrix:
     Raises
     ------
     TypeError
-        If rows or cols is not an integer.
+        If rows or cols is not an integer or is a bool.
     ValueError
         If rows or cols is not positive.
 
@@ -127,7 +155,7 @@ def one_matrix(rows: int, cols: int) -> Matrix:
     Raises
     ------
     TypeError
-        If rows or cols is not an integer.
+        If rows or cols is not an integer or is a bool.
     ValueError
         If rows or cols is not positive.
 
@@ -166,7 +194,7 @@ def zero_vector(dims: int) -> Vector:
     Raises
     ------
     TypeError
-        If dims is not an integer.
+        If dims is not an integer or is a bool.
     ValueError
         If dims is not positive.
 
@@ -201,7 +229,7 @@ def one_vector(dims: int) -> Vector:
     Raises
     ------
     TypeError
-        If dims is not an integer.
+        If dims is not an integer or is a bool.
     ValueError
         If dims is not positive.
 
@@ -239,7 +267,7 @@ def unit_vector(dims: int, index: int) -> Vector:
     Raises
     ------
     TypeError
-        If dims or index is not an integer.
+        If dims or index is not an integer or is a bool.
     ValueError
         If dims is not positive or index is out of range.
 
@@ -249,7 +277,7 @@ def unit_vector(dims: int, index: int) -> Vector:
     >>> print(e2)
     [0, 1, 0]
     """
-    if not isinstance(dims, int) or not isinstance(index, int):
+    if not _is_int(dims) or not _is_int(index):
         raise TypeError(
             f"Dimension and index must be integers. Got dimension: {type(dims).__name__}, index: {type(index).__name__}."
         )
@@ -327,7 +355,7 @@ def random_vector(dims: int, low: int | float = 0.0, high: int | float = 1.0) ->
     Raises
     ------
     TypeError
-        If dims is not an integer.
+        If dims is not an integer or is a bool.
     ValueError
         If dims is not positive.
     ValueError
@@ -376,7 +404,7 @@ def random_matrix(
     Raises
     ------
     TypeError
-        If rows or cols is not an integer.
+        If rows or cols is not an integer or is a bool.
     ValueError
         If rows or cols is not positive.
     ValueError
@@ -526,6 +554,12 @@ def exact_vector(data: list) -> Vector:
     Vector
         A Vector with all Fraction components.
 
+    Raises
+    ------
+    TypeError
+        If an entry is a bool, a QuadraticNumber, or a value that Fraction
+        cannot convert, such as None, "abc" or float("inf").
+
     Examples
     --------
     >>> v = exact_vector([1, 2, 3])
@@ -536,7 +570,7 @@ def exact_vector(data: list) -> Vector:
     >>> print(result)
     [1/3, 2/3, 1]
     """
-    return Vector([Fraction(x) for x in data])
+    return Vector([_to_fraction(x) for x in data])
 
 
 def exact_matrix(data: list[list]) -> Matrix:
@@ -558,6 +592,12 @@ def exact_matrix(data: list[list]) -> Matrix:
     Matrix
         A Matrix with all Fraction components.
 
+    Raises
+    ------
+    TypeError
+        If an entry is a bool, a QuadraticNumber, or a value that Fraction
+        cannot convert, such as None, "abc" or float("inf").
+
     Examples
     --------
     >>> m = exact_matrix([[1, 2], [3, 4]])
@@ -565,7 +605,7 @@ def exact_matrix(data: list[list]) -> Matrix:
     [[1, 2],
      [3, 4]]
     """
-    return Matrix([[Fraction(x) for x in row] for row in data])
+    return Matrix([[_to_fraction(x) for x in row] for row in data])
 
 
 def vector_column_matrix(vectors: list[Vector]) -> Matrix:

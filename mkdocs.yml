@@ -60,14 +60,18 @@ nav:
     - Exact Arithmetic: user-guide/exact-arithmetic.md
     - Vector Spaces: user-guide/vector-spaces.md
     - Linear Transformations: user-guide/transformations.md
+    - Change of Basis: user-guide/change-of-basis.md
     - Row Operations: user-guide/row-operations.md
     - Row Reduction: user-guide/row-reduction.md
     - Determinants: user-guide/determinants.md
     - Decompositions: user-guide/decompositions.md
     - Eigenvalues: user-guide/eigenvalues.md
     - Solving Systems: user-guide/solving-systems.md
+    - Least Squares: user-guide/least-squares.md
     - Visualizations: user-guide/visualizations.md
     - Rich Display: user-guide/rich-display.md
+  - Worked Examples:
+    - Diagonalization: worked-examples/diagonalization.md
   - API Reference:
     - panchi: api/panchi.md
     - panchi.algorithms: api/algorithms.md

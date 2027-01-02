@@ -305,6 +305,7 @@ def determinant(matrix: Matrix) -> Scalar:
     formed by removing that entry's row and column), then sum the results.
     This preserves exact ``int``/``Fraction`` arithmetic, at the cost of
     O(n!) work; ``determinant_by_reduction`` is exact too and takes O(n³).
+    By convention, the determinant of the 0×0 matrix is 1.
 
     Parameters
     ----------
@@ -336,6 +337,9 @@ def determinant(matrix: Matrix) -> Scalar:
     cofactor_expansion : This expansion with every term shown.
     """
     _require_square_matrix(matrix, "determinant")
+
+    if matrix.rows == 0:
+        return 1
 
     if matrix.rows == 1:
         return matrix[0][0]
@@ -404,7 +408,7 @@ def cofactor_expansion(
         )
     if along not in ("row", "column"):
         raise ValueError(f"along must be 'row' or 'column'. Got {along!r}.")
-    if not isinstance(index, int):
+    if isinstance(index, bool) or not isinstance(index, int):
         raise TypeError(f"index must be an integer. Got {type(index).__name__}.")
     if not (0 <= index < n):
         raise ValueError(

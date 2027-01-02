@@ -266,7 +266,7 @@ animator.plot_span(
 )
 ```
 
-`p` is the point of the plane closest to `y`, so the dashed gap meets the plane at a right angle. This is the picture behind least squares. Try a different `p` in the plane to see the gap grow and tilt.
+`p` is the point of the plane closest to `y`, so the dashed gap meets the plane at a right angle. This is the picture behind [least squares](least-squares.md). Try a different `p` in the plane to see the gap grow and tilt.
 
 `view` sets the camera for `Animator3D`:
 
