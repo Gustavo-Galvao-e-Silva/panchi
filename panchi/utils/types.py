@@ -8,7 +8,7 @@ Scalar = int | float | Fraction | QuadraticNumber
 SCALAR_TYPES = (int, float, Fraction, QuadraticNumber)
 
 
-def is_scalar(value: object) -> bool:
+def _is_scalar(value: object) -> bool:
     """Return whether a value is a supported scalar number.
 
     Booleans are rejected because ``bool`` subclasses ``int``.
@@ -26,11 +26,11 @@ def is_scalar(value: object) -> bool:
 
     Examples
     --------
-    >>> is_scalar(3)
+    >>> _is_scalar(3)
     True
-    >>> is_scalar(True)
+    >>> _is_scalar(True)
     False
-    >>> is_scalar("1/3")
+    >>> _is_scalar("1/3")
     False
     """
     return isinstance(value, SCALAR_TYPES) and not isinstance(value, bool)

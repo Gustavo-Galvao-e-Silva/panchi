@@ -7,7 +7,7 @@ from typing import overload
 from panchi.primitives.vector import Vector
 from panchi.utils.deprecation import warn_deprecated
 from panchi.utils.latex import matrix_to_latex
-from panchi.utils.types import Scalar, is_scalar, parse_scalar
+from panchi.utils.types import Scalar, _is_scalar, parse_scalar
 
 
 class Matrix:
@@ -520,7 +520,7 @@ class Matrix:
         [[3, 6],
          [9, 12]]
         """
-        if not is_scalar(other):
+        if not _is_scalar(other):
             raise TypeError(
                 f"Cannot multiply Matrix by {type(other).__name__}. "
                 f"Scalar must be a number (int, float, Fraction, or QuadraticNumber)."
