@@ -183,7 +183,7 @@ def zero_vector(dims: int) -> Vector:
 
     Parameters
     ----------
-    dims: int
+    dims : int
         Number of components in the vector.
 
     Returns
@@ -218,7 +218,7 @@ def one_vector(dims: int) -> Vector:
 
     Parameters
     ----------
-    dims: int
+    dims : int
         Number of components in the vector.
 
     Returns
@@ -254,7 +254,7 @@ def unit_vector(dims: int, index: int) -> Vector:
 
     Parameters
     ----------
-    dims: int
+    dims : int
         Number of components in the vector.
     index : int
         Position of the 1 component (0-indexed).
