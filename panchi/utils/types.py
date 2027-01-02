@@ -5,6 +5,10 @@ from fractions import Fraction
 from panchi.symbolic.quadratic_number import QuadraticNumber
 
 Scalar = int | float | Fraction | QuadraticNumber
+"""A number the library accepts as a scalar.
+
+An int, a float, a Fraction, or a QuadraticNumber.
+"""
 SCALAR_TYPES = (int, float, Fraction, QuadraticNumber)
 
 

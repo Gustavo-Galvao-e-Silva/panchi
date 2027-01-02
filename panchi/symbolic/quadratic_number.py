@@ -221,6 +221,20 @@ class QuadraticNumber:
         Return the field norm (a + b√d)(a - b√d) = a² - d·b².
 
         The norm is always rational. For a complex number it is |z|².
+
+        Returns
+        -------
+        Fraction
+            The rational value a² - d·b².
+
+        Examples
+        --------
+        >>> print((1 + sqrt(2)).norm())
+        -1
+        >>> print(sqrt(Fraction(1, 2)).norm())
+        -1/2
+        >>> print((3 + 4 * sqrt(-1)).norm())
+        25
         """
         return self.rational**2 - self.radicand * self.coefficient**2
 
@@ -229,6 +243,18 @@ class QuadraticNumber:
         Return the conjugate a - b√d.
 
         For a complex number this is the usual complex conjugate.
+
+        Returns
+        -------
+        QuadraticNumber
+            The number a - b√d, with the same radicand.
+
+        Examples
+        --------
+        >>> print((1 + sqrt(2)).conjugate())
+        1 - √2
+        >>> print((3 + 4 * sqrt(-1)).conjugate())
+        3 - 4i
         """
         return QuadraticNumber(self.rational, -self.coefficient, self.radicand)
 
