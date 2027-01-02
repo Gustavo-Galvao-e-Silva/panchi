@@ -5,7 +5,27 @@ import pytest
 from panchi import Matrix, Vector
 from panchi.visualizations import Animator2D, Animator3D
 
-# ==================== OUTPUT FORMAT VALIDATION ====================
+# ==================== BACKEND OPTION VALIDATION ====================
+
+
+@pytest.mark.parametrize("cls", [Animator2D, Animator3D])
+@pytest.mark.parametrize(
+    ("backend", "quality", "choices"),
+    [
+        ("matplotlib", "ultra", "low, medium, high"),
+        ("matplotlib", "production", "low, medium, high"),
+        ("manim", "ultra", "low, medium, high, production"),
+    ],
+)
+def test_invalid_quality_lists_backend_choices(
+    cls: type[Animator2D] | type[Animator3D], backend: str, quality: str, choices: str
+) -> None:
+    with pytest.raises(ValueError) as error:
+        cls(backend=backend, quality=quality)
+    message = str(error.value)
+    assert backend in message
+    assert quality in message
+    assert message.endswith(f"{choices}.")
 
 
 class TestOutputFormatValidation:

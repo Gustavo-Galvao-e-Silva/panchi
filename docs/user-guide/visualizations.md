@@ -41,6 +41,19 @@ The `backend` parameter selects which rendering engine to use. Manim is only imp
 
 When `save_path` is set, static plots are saved as `.png` and animations as `.gif` (matplotlib). The manim backend saves every method as `.mp4`, or as `.gif` with `output_format="gif"`.
 
+### Options by backend
+
+Both animator classes raise `ValueError` for an unsupported `quality` or `output_format` before importing the backend. Other settings specific to one backend are accepted and ignored by the other, so you can share plotting code between them.
+
+| Option | matplotlib | manim |
+|---|---|---|
+| `quality` | `"low"`, `"medium"`, `"high"` | The same three presets plus `"production"` |
+| `output_format` | Only `None` | `None` or `"mp4"` for video, `"gif"` for GIF |
+| `figsize` | Figure size in inches | Ignored |
+| `include_extra_files` | Ignored | Keep intermediate files |
+| `grid` on vector and span plots | Show or hide the grid | Ignored |
+| `frames` and `interval` on animations | Frame count and delay in milliseconds | Ignored |
+
 ---
 
 ## Plotting vectors
