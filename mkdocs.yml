@@ -71,6 +71,7 @@ nav:
     - Visualizations: user-guide/visualizations.md
     - Rich Display: user-guide/rich-display.md
   - Worked Examples:
+    - Four Fundamental Subspaces: worked-examples/four-subspaces.md
     - Diagonalization: worked-examples/diagonalization.md
   - API Reference:
     - panchi: api/panchi.md
