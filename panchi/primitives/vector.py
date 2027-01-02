@@ -104,8 +104,10 @@ class Vector:
         >>> v[2]
         30
         """
-        if not isinstance(key, int):
-            raise TypeError("Indexes can only be integer values")
+        if isinstance(key, bool) or not isinstance(key, int):
+            raise TypeError(
+                f"Indexes can only be integer values. Got {type(key).__name__}."
+            )
 
         return self.data[key]
 
@@ -132,8 +134,10 @@ class Vector:
         >>> print(v)
         [1, 5, 3]
         """
-        if not isinstance(key, int):
-            raise TypeError("Indexes can only be integer values")
+        if isinstance(key, bool) or not isinstance(key, int):
+            raise TypeError(
+                f"Indexes can only be integer values. Got {type(key).__name__}."
+            )
 
         try:
             new_value = parse_scalar(new_value)

@@ -67,6 +67,7 @@ nav:
     - Decompositions: user-guide/decompositions.md
     - Eigenvalues: user-guide/eigenvalues.md
     - Solving Systems: user-guide/solving-systems.md
+    - Least Squares: user-guide/least-squares.md
     - Visualizations: user-guide/visualizations.md
     - Rich Display: user-guide/rich-display.md
   - Worked Examples:

@@ -249,7 +249,7 @@ class RowOperation(ABC):
         ValueError
             If n is less than 1.
         """
-        if not isinstance(n, int):
+        if isinstance(n, bool) or not isinstance(n, int):
             raise TypeError(
                 f"Matrix size n must be an integer. Got {type(n).__name__}."
             )
@@ -277,7 +277,7 @@ class RowOperation(ABC):
         TypeError
             If index is not an integer.
         """
-        if not isinstance(index, int):
+        if isinstance(index, bool) or not isinstance(index, int):
             where = f" for {name}" if name else ""
             raise TypeError(
                 f"Row index must be an integer. Got {type(index).__name__}{where}."
