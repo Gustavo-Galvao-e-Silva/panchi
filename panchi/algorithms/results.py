@@ -4,6 +4,7 @@ import math
 from typing import TYPE_CHECKING
 
 from panchi.algorithms.row_operations import RowOperation
+from panchi.algorithms.vector_operations import gram_schmidt
 from panchi.primitives.factories import diagonal, vector_column_matrix
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -1321,6 +1322,65 @@ class EigenResult:
         p = vector_column_matrix([vector for _, vector in pairs])
         d = diagonal([value for value, _ in pairs])
         return p, d
+
+    def orthogonal_diagonalization(self) -> tuple[Matrix, Matrix]:
+        """
+        Return P and D with A = P D P.T.
+
+        The columns of P are the orthonormal eigenvectors
+        and D holds the matching corresponding eigenvalues
+        on its diagonal, in the same order.
+
+        Returns
+        -------
+        tuple[Matrix, Matrix]
+            The orthonormal eigenvector matrix P and the
+            diagonal matrix D.
+
+        Raises
+        ------
+        ValueError
+            If the matrix is not symmetric
+            (not orthogonally diagonalizable).
+
+        Examples
+        --------
+        >>> A = Matrix([[2, 1], [1, 2]])
+        >>> p, d = eigen(A).orthogonal_diagonalization()
+        >>> [[round(x, 10) for x in row] for row in (p.T @ p).data]
+        [[1.0, 0.0], [0.0, 1.0]]
+        >>> [[round(x, 10) for x in row] for row in (p @ d @ p.T).data]
+        [[2.0, 1.0], [1.0, 2.0]]
+        """
+        matrix = self.original
+        if not (matrix.is_square and matrix == matrix.transpose()):
+            raise ValueError("only symmetric matrices are orthogonally diagonalizable")
+        orthonormal_eigenvectors = []
+        diagonal_matrix = []
+
+        for value, space in zip(self.eigenvalues, self.eigenspaces, strict=True):
+            if isinstance(value, QuadraticNumber):
+                value = float(value)
+            eigenvectors = []
+            for ev in space.data:
+                entries = ev.data
+                if any(isinstance(x, QuadraticNumber) for x in entries):
+                    eigenvectors.append(Vector([float(x) for x in entries]))
+                else:
+                    eigenvectors.append(ev)
+
+            if len(eigenvectors) > 1:
+                basis = gram_schmidt(eigenvectors, normalize=True)
+            else:
+                normalized = eigenvectors[0].normalize()
+                basis = [normalized]
+
+            for v in basis:
+                orthonormal_eigenvectors.append(v)
+                diagonal_matrix.append(value)
+        p = vector_column_matrix(orthonormal_eigenvectors)
+        d = diagonal(diagonal_matrix)
+        return (p, d)
 
     def _factored(self, latex: bool) -> str:
         variable = "\\lambda" if latex else self.characteristic_polynomial.variable
