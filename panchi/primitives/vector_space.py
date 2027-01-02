@@ -113,7 +113,7 @@ class VectorSpace:
         >>> vs[-1]
         Vector([0, 1])
         """
-        if not isinstance(index, int):
+        if isinstance(index, bool) or not isinstance(index, int):
             raise TypeError(
                 f"VectorSpace indices must be integers. Got {type(index).__name__}."
             )
@@ -153,7 +153,7 @@ class VectorSpace:
         >>> vs[0]
         Vector([2, 0])
         """
-        if not isinstance(index, int):
+        if isinstance(index, bool) or not isinstance(index, int):
             raise TypeError(
                 f"VectorSpace indices must be integers. Got {type(index).__name__}."
             )
