@@ -14,7 +14,11 @@ from panchi.visualizations.backends.base import (
     _resolve_n_colors,
     _SpanOverlay,
 )
-from panchi.visualizations.backends.geometry import coordinates, edge_view
+from panchi.visualizations.backends.geometry import (
+    _to_float_vector,
+    coordinates,
+    edge_view,
+)
 from panchi.visualizations.backends.reduction_plan import build_reduction_plan
 
 _ON_PLANE_TOLERANCE = 1e-12
@@ -65,16 +69,6 @@ def _build_backend(
             output_format=output_format or "mp4",
         )
     raise ValueError(f"Unknown backend '{backend}'. Choose 'matplotlib' or 'manim'.")
-
-
-def _to_float_vector(vector: Vector) -> Vector:
-    """Return a float copy of ``vector`` for drawing."""
-    try:
-        return Vector([float(x) for x in vector.data])
-    except TypeError:
-        raise TypeError(
-            f"Cannot plot {vector}: visualizations need real components."
-        ) from None
 
 
 def _to_float_space(space: VectorSpace) -> VectorSpace:

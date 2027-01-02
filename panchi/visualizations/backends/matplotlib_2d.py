@@ -452,21 +452,17 @@ class _MatplotlibBackend2D(_MatplotlibBackendBase):
                 )
             )
 
-            m = transform
+            (a, b), (c, d) = transform
             transformed_lines = [
-                [
-                    (m[0][0] * x + m[0][1] * y, m[1][0] * x + m[1][1] * y)
-                    for x, y in line
-                ]
+                [(a * x + b * y, c * x + d * y) for x, y in line]
                 for line in grid_lines_init
             ]
             grid_collection.set_segments(transformed_lines)
 
-            for index, ((vx, vy), arrow, label) in enumerate(
+            for index, (column, arrow, label) in enumerate(
                 zip(plan.start_columns, arrows, labels, strict=False)
             ):
-                tx = m[0][0] * vx + m[0][1] * vy
-                ty = m[1][0] * vx + m[1][1] * vy
+                tx, ty = transform @ column
                 arrow.set_positions((0, 0), (tx, ty))
                 arrow.set_linewidth(
                     6.0 if finished and index in plan.pivot_columns else 3.5
