@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from panchi.algorithms.matrix_operations import _null_space_basis, rank, solve
 from panchi.algorithms.reductions import ref, rref
+from panchi.algorithms.results import Solution
 from panchi.primitives.factories import unit_vector, vector_column_matrix, zero_vector
 from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
@@ -132,6 +133,74 @@ def contains(space: VectorSpace, v: Vector) -> bool:
 
     basis_matrix = vector_column_matrix(b)
     return solve(basis_matrix, v).status != "inconsistent"
+
+
+def coordinates(x: Vector, basis: list[Vector]) -> Solution:
+    """
+    Return the coordinates of x relative to a basis.
+
+    Writing the basis vectors as the columns of a matrix B, the coordinates
+    are the unique solution of ``B c = x``. A basis of a subspace works too,
+    but int and float entries can then round x out of the span. To avoid
+    that, build x and the basis with ``exact_vector`` from ints, Fractions
+    or strings.
+
+    Parameters
+    ----------
+    x : Vector
+        The vector whose coordinates to compute.
+    basis : list[Vector]
+        Linearly independent vectors whose span contains x.
+
+    Returns
+    -------
+    Solution
+        The solution of ``B c = x``. Its ``solution`` holds ``[x]_B`` and
+        its ``steps`` records the row operations.
+
+    Raises
+    ------
+    TypeError
+        If x is not a Vector, or basis is not a list of Vectors.
+    ValueError
+        If basis is empty, has mixed sizes, does not match x's size, is
+        dependent, or x is not in its span.
+
+    Examples
+    --------
+    >>> b1 = Vector([1, 1])
+    >>> b2 = Vector([1, -1])
+    >>> coordinates(Vector([3, 1]), [b1, b2]).solution
+    Vector([2.0, 1.0])
+    """
+    if not isinstance(x, Vector):
+        raise TypeError(f"coordinates() requires a Vector. Got {type(x).__name__}.")
+
+    space = VectorSpace(basis)
+
+    if x.dims != space.ambient_dims:
+        raise ValueError(
+            f"Vector has {x.dims} component(s), but the basis vectors have "
+            f"{space.ambient_dims}. Dimensions must match."
+        )
+
+    basis_matrix = vector_column_matrix(basis)
+    basis_rank = rank(basis_matrix)
+    if basis_rank != len(basis):
+        raise ValueError(
+            f"The vectors are linearly dependent, so they are not a basis. "
+            f"Got {len(basis)} vector(s) but rank {basis_rank}."
+        )
+
+    result = solve(basis_matrix, x)
+    if result.status == "inconsistent":
+        raise ValueError(
+            f"{x} has no coordinates in this basis: B c = x came out "
+            f"inconsistent, so it is not in the span. Rounding of int or float "
+            f"entries can also cause this; to avoid it, build x and the basis "
+            f"with exact_vector() from ints, Fractions or strings."
+        )
+    return result
 
 
 def same_subspace(a: VectorSpace, b: VectorSpace) -> bool:
