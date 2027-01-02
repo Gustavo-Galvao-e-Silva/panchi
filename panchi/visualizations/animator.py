@@ -272,9 +272,9 @@ class _Animator:
         """Animate a linear transformation (2x2 for Animator2D, 3x3 for Animator3D).
 
         Each vector in ``vectors`` slides smoothly from ``v`` to ``matrix @ v``;
-        when ``vectors`` is ``None`` the standard basis is shown. In 2D the
-        coordinate grid deforms along with them; in 3D the image of the
-        standard basis is the parallelepiped spanned by the matrix columns.
+        when ``vectors`` is ``None`` the standard basis is shown, and its
+        vectors land on the matrix columns. In 2D the coordinate grid deforms
+        along with them; in 3D only the vectors are drawn.
 
         Parameters
         ----------
