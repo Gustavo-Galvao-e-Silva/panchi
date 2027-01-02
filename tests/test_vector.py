@@ -252,6 +252,14 @@ class TestVectorDivision:
         print(f"\n✓ [1, 2, 3] / 2.0 = {result.data} (expected [0.5, 1.0, 1.5])")
         assert result.data == [0.5, 1.0, 1.5]
 
+    @pytest.mark.parametrize("zero", [0, 0.0, Fraction(0)])
+    def test_divide_by_zero(self, zero):
+        v = Vector([1, 2])
+        with pytest.raises(
+            ZeroDivisionError, match=r"Cannot divide Vector\(\[1, 2\]\) by zero\."
+        ):
+            _ = v / zero
+
     def test_divide_by_non_scalar(self):
         v = Vector([1, 2, 3])
         print("\n✓ Vector / 'string' → raises TypeError")
@@ -362,6 +370,12 @@ class TestVectorNormalize:
         assert unit.data == [Fraction(3, 5), Fraction(4, 5)]
         assert all(isinstance(x, Fraction) for x in unit.data)
         assert unit.magnitude == 1
+
+    def test_normalize_zero_vector(self):
+        with pytest.raises(
+            ZeroDivisionError, match="Cannot normalize the zero vector"
+        ):
+            Vector([0, 0]).normalize()
 
     def test_normalize_preserves_original(self):
         v = Vector([3, 4])
