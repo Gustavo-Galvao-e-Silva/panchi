@@ -210,8 +210,16 @@ class _Animator:
         colors : list[str], optional
             Up to three colors for ``[v1, v2, v1 + v2]``. Any omitted role
             keeps its default. ``None`` uses the default palette.
+
+        Raises
+        ------
+        TypeError
+            If ``frames`` or ``interval`` is not an int.
+        ValueError
+            If ``frames`` is less than 2 or ``interval`` is less than 1.
         """
         self._validate_vectors([v1, v2])
+        self._validate_timing(frames, interval)
         return self._backend.animate_addition(
             _to_float_vector(v1),
             _to_float_vector(v2),
@@ -247,8 +255,16 @@ class _Animator:
         colors : list[str], optional
             Up to two colors for ``[original, scaled]``. Any omitted role
             keeps its default. ``None`` uses the default palette.
+
+        Raises
+        ------
+        TypeError
+            If ``frames`` or ``interval`` is not an int.
+        ValueError
+            If ``frames`` is less than 2 or ``interval`` is less than 1.
         """
         self._validate_vectors([vector])
+        self._validate_timing(frames, interval)
         return self._backend.animate_scaling(
             _to_float_vector(vector),
             scale_factor,
@@ -303,7 +319,10 @@ class _Animator:
         Raises
         ------
         TypeError
-            If ``show_matrix`` or ``show_labels`` is not a bool.
+            If ``frames`` or ``interval`` is not an int, or ``show_matrix`` or
+            ``show_labels`` is not a bool.
+        ValueError
+            If ``frames`` is less than 2 or ``interval`` is less than 1.
 
         Examples
         --------
@@ -326,6 +345,7 @@ class _Animator:
                     f"{flag_name} must be True or False. Got {type(flag).__name__}: "
                     f"{flag!r}."
                 )
+        self._validate_timing(frames, interval)
         return self._backend.animate_transform(
             matrix,
             vectors=None if vectors is None else [_to_float_vector(v) for v in vectors],
@@ -374,10 +394,11 @@ class _Animator:
         Raises
         ------
         TypeError
-            If ``reduction`` is not a ``Reduction``.
+            If ``reduction`` is not a ``Reduction``, or ``frames`` or
+            ``interval`` is not an int.
         ValueError
-            If the matrix does not have the right number of rows, or
-            ``frames`` is less than 2.
+            If the matrix does not have the right number of rows, ``frames`` is
+            less than 2, or ``interval`` is less than 1.
 
         Examples
         --------
@@ -394,10 +415,7 @@ class _Animator:
                 f"rref). Got {type(reduction).__name__}."
             )
         self._validate_reduction(reduction)
-        if frames < 2:
-            raise ValueError(
-                f"frames must be at least 2 so each step can be drawn. Got {frames}."
-            )
+        self._validate_timing(frames, interval)
         plan = build_reduction_plan(reduction)
         return self._backend.animate_reduction(
             plan,
@@ -668,6 +686,24 @@ class _Animator:
                 f"{type(self).__name__} can only animate reductions of matrices "
                 f"with {n} rows, because the columns are drawn as vectors in "
                 f"R{n}. Got a {rows}x{reduction.original.cols} matrix.{hint}"
+            )
+
+    def _validate_timing(self, frames: int, interval: int) -> None:
+        for name, value in (("frames", frames), ("interval", interval)):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise TypeError(
+                    f"{name} must be an integer. Got {type(value).__name__}: "
+                    f"{value!r}."
+                )
+        if frames < 2:
+            raise ValueError(
+                f"frames must be at least 2 so the animation has a start and an "
+                f"end. Got {frames}."
+            )
+        if interval < 1:
+            raise ValueError(
+                f"interval must be at least 1 millisecond between frames. "
+                f"Got {interval}."
             )
 
 
