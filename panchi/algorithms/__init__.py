@@ -12,6 +12,7 @@ find solutions to linear systems by reducing augmented matrices.
 
 from panchi.algorithms.decompositions import lu, qr, qr_decomposition, svd
 from panchi.algorithms.eigen import characteristic_polynomial, eigen, eigen_qr
+from panchi.algorithms.errors import DependentVectorsError
 from panchi.algorithms.matrix_operations import (
     adjugate,
     cofactor_expansion,
@@ -78,6 +79,7 @@ __all__ = [
     "SVDResult",
     "JacobiSweep",
     "JacobiRotation",
+    "DependentVectorsError",
     "InverseResult",
     "CofactorExpansion",
     "CofactorTerm",

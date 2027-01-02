@@ -135,3 +135,7 @@ from panchi.algorithms import gram_schmidt, vector_projection
 ::: panchi.algorithms.JacobiSweep
 
 ::: panchi.algorithms.JacobiRotation
+
+## Errors
+
+::: panchi.algorithms.DependentVectorsError
