@@ -10,6 +10,7 @@ from panchi.primitives.matrix import Matrix
 from panchi.primitives.vector import Vector
 from panchi.primitives.vector_space import VectorSpace
 from panchi.visualizations.backends.base import (
+    DEFAULT_COLORS,
     OVERLAY_COLORS,
     _resolve_n_colors,
     _SpanOverlay,
@@ -167,18 +168,29 @@ class _Animator:
             Vectors to plot, with 2 components for Animator2D or 3 for
             Animator3D.
         colors : list[str], optional
-            Colors for each vector.
+            One color per vector, cycling if fewer are supplied. ``None``
+            uses the default palette.
         labels : list[str], optional
-            Labels for each vector.
+            One label per vector.
         grid : bool
             Whether to show grid lines. Default ``True``.
         name : str, optional
             Output filename (without extension) when saving.
+
+        Raises
+        ------
+        ValueError
+            If ``labels`` has a different length than ``vectors``.
         """
         self._validate_vectors(vectors)
+        if labels is not None and len(labels) != len(vectors):
+            raise ValueError(
+                f"labels needs one label per vector: got {len(labels)} "
+                f"labels for {len(vectors)} vectors."
+            )
         return self._backend.plot_vectors(
             [_to_float_vector(v) for v in vectors],
-            colors=colors,
+            colors=_resolve_n_colors(colors, len(vectors), tuple(DEFAULT_COLORS)),
             labels=labels,
             grid=grid,
             name=name or "plot_vectors",
