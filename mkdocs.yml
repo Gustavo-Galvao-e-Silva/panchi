@@ -59,6 +59,7 @@ nav:
     - Matrices: user-guide/matrices.md
     - Exact Arithmetic: user-guide/exact-arithmetic.md
     - Vector Spaces: user-guide/vector-spaces.md
+    - Orthogonality: user-guide/orthogonality.md
     - Linear Transformations: user-guide/transformations.md
     - Change of Basis: user-guide/change-of-basis.md
     - Row Operations: user-guide/row-operations.md

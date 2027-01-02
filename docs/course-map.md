@@ -18,7 +18,7 @@ the arrow is what the line returns.
 | Vector spaces and subspaces | `VectorSpace`, `column_space`, `row_space`, `null_space`, `basis`, `is_full_rank` | [Vector Spaces](user-guide/vector-spaces.md) | `pan.rank(pan.null_space(pan.Matrix([[1, 2, 3], [4, 5, 6]])))` → `1` |
 | Eigenvalues and eigenvectors | `eigen`, `eigen_qr`, `characteristic_polynomial`, `EigenResult` | [Eigenvalues](user-guide/eigenvalues.md) | `pan.eigen(pan.Matrix([[2, 1], [1, 2]])).eigenvalues` → `[1, 3]` |
 | Diagonalization | `EigenResult.diagonalization`, `EigenResult.is_diagonalizable` | [Eigenvalues](user-guide/eigenvalues.md#multiplicities-and-diagonalization) | `pan.eigen(pan.Matrix([[2, 1], [1, 2]])).diagonalization()[1].to_list()` → `[[1, 0], [0, 3]]` |
-| Orthogonality | `dot`, `vector_projection`, `gram_schmidt`, `orthogonal_complement` | [Vectors](user-guide/vectors.md#dot-product), [Vector Spaces](user-guide/vector-spaces.md#orthogonal-complement) | `pan.vector_projection(pan.Vector([3, 4]), pan.Vector([1, 0])).to_list()` → `[3.0, 0.0]` |
+| Orthogonality | `dot`, `vector_projection`, `gram_schmidt`, `orthogonal_complement` | [Orthogonality](user-guide/orthogonality.md), [Vectors](user-guide/vectors.md#dot-product), [Vector Spaces](user-guide/vector-spaces.md#orthogonal-complement) | `pan.vector_projection(pan.Vector([3, 4]), pan.Vector([1, 0])).to_list()` → `[3.0, 0.0]` |
 | QR decomposition | `qr`, `QRDecomposition` | [Decompositions](user-guide/decompositions.md#qr-decomposition) | `pan.qr(pan.Matrix([[1, 0], [1, 1], [0, 1]])).q.shape` → `(3, 2)` |
 | Singular value decomposition | `svd`, `SVDResult` | [Decompositions](user-guide/decompositions.md#singular-value-decomposition-svd) | `pan.svd(pan.Matrix([[3, 0], [0, 4]])).sigma` → `[4.0, 3.0]` |
 
@@ -29,4 +29,3 @@ These pieces of a standard course are still missing:
 - **Least squares solver.** [Least Squares](user-guide/least-squares.md) shows the method with `solve` and `qr`; there is no dedicated solver yet. Feature: [#179](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/179).
 - **Change of basis and coordinates.** There is no coordinate-vector or transition-matrix helper; [Change of Basis](user-guide/change-of-basis.md) does it with `solve` and `inverse`. Feature: [#183](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/183).
 - **Projection onto a subspace.** `vector_projection` projects onto the line spanned by one vector. There is no helper for projecting onto a subspace spanned by several vectors. Feature: [#180](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/180).
-- **Orthogonality guide.** The functions exist, but there is no user-guide page for them yet. Docs: [#171](https://github.com/Gustavo-Galvao-e-Silva/panchi/issues/171).
