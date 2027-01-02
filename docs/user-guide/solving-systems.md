@@ -94,6 +94,30 @@ print(result)
 
 For homogeneous systems (b = 0), the particular solution is the zero vector and is omitted from the display. Systems with multiple free variables use `s, t` (for two) or `t1, t2, ...` (for three or more) as parameters.
 
+## Least squares
+
+When the system is inconsistent, the best you can do is the closest vector in the column space of A. `least_squares()` finds it by solving the normal equations AᵀA x = Aᵀb, which always have a solution in exact arithmetic:
+
+```python
+from panchi.algorithms import least_squares
+
+A = pan.exact_matrix([[4, 0],
+                      [0, 2],
+                      [1, 1]])
+b = pan.exact_vector([2, 0, 11])
+
+result = least_squares(A, b)
+
+print(result.solution)    # [1, 2]      (x̂)
+print(result.projection)  # [4, 4, 3]   (A x̂)
+print(result.residual)    # [-2, -4, 8] (b - A x̂)
+print(result.error)       # ‖b - A x̂‖
+```
+
+The residual is orthogonal to every column of A. Printing the result walks through AᵀA, Aᵀb, x̂, A x̂, the residual and the error. When the columns of A are dependent, there are infinitely many least-squares solutions sharing the same projection: `result.solution` is `None` and `result.normal_solution` holds the general solution of the normal equations.
+
+Use `exact_matrix` and `exact_vector` as above. With plain int or float entries the solver divides in floating point, so rounding can hide dependent columns, or even make the normal equations look inconsistent, in which case `least_squares()` raises a `ValueError` that says so.
+
 ## How it works
 
 `solve()` reduces the augmented matrix [A | b] to RREF. The status is determined by inspecting the result:
