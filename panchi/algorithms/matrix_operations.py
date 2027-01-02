@@ -211,8 +211,8 @@ def determinant_lu(matrix: Matrix) -> float:
     """
     Compute the determinant of a square matrix using LU decomposition.
 
-    Deprecated since 3.1.0. Use ``determinant`` or the exact
-    ``determinant_by_reduction`` instead. Removed in 4.0.
+    !!! warning "Deprecated in 3.1.0, removed in 4.0"
+        Use ``determinant`` or ``determinant_by_reduction`` instead.
 
     Factors the matrix into P, L, and U with row swaps, then
     multiplies the main diagonal entries of U by the parity of the
